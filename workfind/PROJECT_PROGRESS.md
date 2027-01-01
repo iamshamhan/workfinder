@@ -12,7 +12,7 @@ Built with Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4 and Sup
 - **Admins:** approve services, verify providers, check reviews and reports, suspend accounts, edit categories, results, and a history of every decision.
 - **Everyone:** notifications, and reporting a provider, service or review.
 
-Every dashboard page reads the real database. While the database has no published services, the public pages show sample ones and say so.
+All pages read the real database, so Browse stays empty until the first service is approved. During development, if the database can't be reached, the public pages show sample services and say so.
 
 ## Rules worth knowing
 
