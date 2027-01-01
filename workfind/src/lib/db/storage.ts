@@ -22,7 +22,7 @@ export type StorageBucket = typeof STORAGE_BUCKETS[keyof typeof STORAGE_BUCKETS]
  */
 export const BUCKET_MIME_TYPES: Record<StorageBucket, string[]> = {
   [STORAGE_BUCKETS.PROFILE_PICTURES]: ['image/jpeg', 'image/png', 'image/webp', 'image/gif'],
-  [STORAGE_BUCKETS.BUSINESS_LOGOS]: ['image/jpeg', 'image/png', 'image/webp', 'image/svg+xml'],
+  [STORAGE_BUCKETS.BUSINESS_LOGOS]: ['image/jpeg', 'image/png', 'image/webp'],
   [STORAGE_BUCKETS.COVER_IMAGES]: ['image/jpeg', 'image/png', 'image/webp'],
   [STORAGE_BUCKETS.LISTING_IMAGES]: ['image/jpeg', 'image/png', 'image/webp'],
   [STORAGE_BUCKETS.PORTFOLIO_IMAGES]: ['image/jpeg', 'image/png', 'image/webp'],
@@ -107,9 +107,9 @@ export function generateFilePath(
   const extension = fileName.split('.').pop() || '';
   const baseName = fileName.replace(/\.[^/.]+$/, '').replace(/[^a-zA-Z0-9-_]/g, '_').substring(0, 50);
 
-  const parts: string[] = [bucket];
+  // The owner's id comes first: the storage rules check that folder.
+  const parts: string[] = [userId];
   if (prefix) parts.push(prefix);
-  parts.push(userId);
   parts.push(`${timestamp}-${random}-${baseName}.${extension}`);
 
   return parts.join('/');

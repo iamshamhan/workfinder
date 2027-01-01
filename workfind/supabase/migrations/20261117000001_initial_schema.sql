@@ -1,15 +1,16 @@
 -- WorkFind Database Schema
 -- Initial migration for the Sri Lankan Service Provider Marketplace
 
--- Enable required extensions
-CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
-CREATE EXTENSION IF NOT EXISTS "pg_trgm";
+-- array_to_string() is not IMMUTABLE, so it can't be used in a generated column directly.
+CREATE FUNCTION immutable_join(parts TEXT[]) RETURNS TEXT
+LANGUAGE sql IMMUTABLE PARALLEL SAFE SET search_path = ''
+AS $$ SELECT pg_catalog.array_to_string(parts, ' ') $$;
 
 -- ============================================
 -- PROFILES TABLE (extends Supabase auth.users)
 -- ============================================
 CREATE TABLE profiles (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL UNIQUE,
     full_name TEXT,
     avatar_url TEXT,
@@ -30,7 +31,7 @@ CREATE INDEX idx_profiles_status ON profiles(status);
 -- CATEGORIES TABLE
 -- ============================================
 CREATE TABLE categories (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name TEXT NOT NULL,
     slug TEXT NOT NULL UNIQUE,
     description TEXT,
@@ -51,7 +52,7 @@ CREATE INDEX idx_categories_is_active ON categories(is_active);
 -- SUBCATEGORIES TABLE
 -- ============================================
 CREATE TABLE subcategories (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     category_id UUID REFERENCES categories(id) ON DELETE CASCADE NOT NULL,
     name TEXT NOT NULL,
     slug TEXT NOT NULL,
@@ -71,8 +72,8 @@ CREATE INDEX idx_subcategories_is_active ON subcategories(is_active);
 -- PROVIDER PROFILES TABLE
 -- ============================================
 CREATE TABLE provider_profiles (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL UNIQUE,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID REFERENCES profiles(user_id) ON DELETE CASCADE NOT NULL UNIQUE,
     business_name TEXT NOT NULL,
     business_logo_url TEXT,
     cover_image_url TEXT,
@@ -91,6 +92,10 @@ CREATE TABLE provider_profiles (
     profile_views INTEGER NOT NULL DEFAULT 0,
     district TEXT,
     city TEXT,
+    phone TEXT,
+    whatsapp TEXT,
+    email TEXT,
+    service_coverage TEXT[] NOT NULL DEFAULT '{}',
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -106,13 +111,13 @@ CREATE INDEX idx_provider_profiles_rating ON provider_profiles(rating DESC);
 -- PROVIDER CATEGORIES TABLE (many-to-many)
 -- ============================================
 CREATE TABLE provider_categories (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     provider_id UUID REFERENCES provider_profiles(id) ON DELETE CASCADE NOT NULL,
     category_id UUID REFERENCES categories(id) ON DELETE CASCADE NOT NULL,
     subcategory_id UUID REFERENCES subcategories(id) ON DELETE SET NULL,
     is_primary BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    UNIQUE(provider_id, category_id, subcategory_id)
+    UNIQUE NULLS NOT DISTINCT (provider_id, category_id, subcategory_id)
 );
 
 CREATE INDEX idx_provider_categories_provider_id ON provider_categories(provider_id);
@@ -122,7 +127,7 @@ CREATE INDEX idx_provider_categories_category_id ON provider_categories(category
 -- SERVICE LISTINGS TABLE
 -- ============================================
 CREATE TABLE service_listings (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     provider_id UUID REFERENCES provider_profiles(id) ON DELETE CASCADE NOT NULL,
     title TEXT NOT NULL,
     slug TEXT NOT NULL,
@@ -144,6 +149,9 @@ CREATE TABLE service_listings (
     published_at TIMESTAMPTZ,
     view_count INTEGER NOT NULL DEFAULT 0,
     enquiry_count INTEGER NOT NULL DEFAULT 0,
+    fts TSVECTOR GENERATED ALWAYS AS (
+        to_tsvector('english', title || ' ' || description || ' ' || COALESCE(experience_required, '') || ' ' || immutable_join(tags))
+    ) STORED,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     UNIQUE(provider_id, slug)
@@ -159,15 +167,13 @@ CREATE INDEX idx_service_listings_pricing_type ON service_listings(pricing_type)
 CREATE INDEX idx_service_listings_published_at ON service_listings(published_at DESC);
 
 -- Full-text search index
-CREATE INDEX idx_service_listings_fts ON service_listings USING GIN (
-    to_tsvector('english', title || ' ' || description || ' ' || COALESCE(experience_required, '') || ' ' || array_to_string(tags, ' '))
-);
+CREATE INDEX idx_service_listings_fts ON service_listings USING GIN (fts);
 
 -- ============================================
 -- LISTING IMAGES TABLE
 -- ============================================
 CREATE TABLE listing_images (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     listing_id UUID REFERENCES service_listings(id) ON DELETE CASCADE NOT NULL,
     image_url TEXT NOT NULL,
     display_order INTEGER NOT NULL DEFAULT 0,
@@ -181,13 +187,13 @@ CREATE INDEX idx_listing_images_listing_id ON listing_images(listing_id);
 -- SERVICE AREAS TABLE
 -- ============================================
 CREATE TABLE service_areas (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     provider_id UUID REFERENCES provider_profiles(id) ON DELETE CASCADE NOT NULL,
     district TEXT NOT NULL,
     city TEXT,
     is_primary BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    UNIQUE(provider_id, district, city)
+    UNIQUE NULLS NOT DISTINCT (provider_id, district, city)
 );
 
 CREATE INDEX idx_service_areas_provider_id ON service_areas(provider_id);
@@ -197,8 +203,8 @@ CREATE INDEX idx_service_areas_district ON service_areas(district);
 -- SAVED PROVIDERS TABLE
 -- ============================================
 CREATE TABLE saved_providers (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    customer_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    customer_id UUID REFERENCES profiles(user_id) ON DELETE CASCADE NOT NULL,
     provider_id UUID REFERENCES provider_profiles(id) ON DELETE CASCADE NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     UNIQUE(customer_id, provider_id)
@@ -211,8 +217,8 @@ CREATE INDEX idx_saved_providers_provider_id ON saved_providers(provider_id);
 -- JOB REQUESTS TABLE
 -- ============================================
 CREATE TABLE job_requests (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    customer_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    customer_id UUID REFERENCES profiles(user_id) ON DELETE CASCADE NOT NULL,
     title TEXT NOT NULL,
     description TEXT NOT NULL,
     category_id UUID REFERENCES categories(id) ON DELETE RESTRICT NOT NULL,
@@ -247,7 +253,7 @@ CREATE INDEX idx_job_requests_fts ON job_requests USING GIN (
 -- QUOTATIONS TABLE
 -- ============================================
 CREATE TABLE quotations (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     job_request_id UUID REFERENCES job_requests(id) ON DELETE CASCADE NOT NULL,
     provider_id UUID REFERENCES provider_profiles(id) ON DELETE CASCADE NOT NULL,
     amount NUMERIC(12,2) NOT NULL,
@@ -264,13 +270,15 @@ CREATE TABLE quotations (
 CREATE INDEX idx_quotations_job_request_id ON quotations(job_request_id);
 CREATE INDEX idx_quotations_provider_id ON quotations(provider_id);
 CREATE INDEX idx_quotations_status ON quotations(status);
+-- A job has one accepted quotation at most.
+CREATE UNIQUE INDEX idx_quotations_one_accepted ON quotations(job_request_id) WHERE status = 'accepted';
 
 -- ============================================
 -- ENQUIRIES TABLE
 -- ============================================
 CREATE TABLE enquiries (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    customer_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    customer_id UUID REFERENCES profiles(user_id) ON DELETE CASCADE NOT NULL,
     provider_id UUID REFERENCES provider_profiles(id) ON DELETE CASCADE NOT NULL,
     listing_id UUID REFERENCES service_listings(id) ON DELETE SET NULL,
     subject TEXT NOT NULL,
@@ -290,15 +298,16 @@ CREATE INDEX idx_enquiries_status ON enquiries(status);
 -- CONVERSATIONS TABLE
 -- ============================================
 CREATE TABLE conversations (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    participant_1_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
-    participant_2_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    participant_1_id UUID REFERENCES profiles(user_id) ON DELETE CASCADE NOT NULL,
+    participant_2_id UUID REFERENCES profiles(user_id) ON DELETE CASCADE NOT NULL,
     listing_id UUID REFERENCES service_listings(id) ON DELETE SET NULL,
     job_request_id UUID REFERENCES job_requests(id) ON DELETE SET NULL,
     last_message_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    UNIQUE(participant_1_id, participant_2_id, listing_id, job_request_id)
+    CHECK (participant_1_id <> participant_2_id),
+    UNIQUE NULLS NOT DISTINCT (participant_1_id, participant_2_id, listing_id, job_request_id)
 );
 
 CREATE INDEX idx_conversations_participant_1 ON conversations(participant_1_id);
@@ -311,16 +320,18 @@ CREATE INDEX idx_conversations_last_message ON conversations(last_message_at DES
 -- MESSAGES TABLE
 -- ============================================
 CREATE TABLE messages (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     conversation_id UUID REFERENCES conversations(id) ON DELETE CASCADE NOT NULL,
-    sender_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
+    sender_id UUID REFERENCES profiles(user_id) ON DELETE CASCADE NOT NULL,
     content TEXT NOT NULL,
     message_type TEXT NOT NULL CHECK (message_type IN ('text', 'image', 'file', 'system')) DEFAULT 'text',
+    reply_to_id UUID REFERENCES messages(id) ON DELETE SET NULL,
     read_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE INDEX idx_messages_conversation_id ON messages(conversation_id);
+CREATE INDEX idx_messages_reply_to_id ON messages(reply_to_id);
 CREATE INDEX idx_messages_sender_id ON messages(sender_id);
 CREATE INDEX idx_messages_created_at ON messages(created_at);
 
@@ -328,8 +339,8 @@ CREATE INDEX idx_messages_created_at ON messages(created_at);
 -- REVIEWS TABLE
 -- ============================================
 CREATE TABLE reviews (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    customer_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    customer_id UUID REFERENCES profiles(user_id) ON DELETE CASCADE NOT NULL,
     provider_id UUID REFERENCES provider_profiles(id) ON DELETE CASCADE NOT NULL,
     job_request_id UUID REFERENCES job_requests(id) ON DELETE SET NULL,
     listing_id UUID REFERENCES service_listings(id) ON DELETE SET NULL,
@@ -356,8 +367,8 @@ CREATE INDEX idx_reviews_rating ON reviews(rating);
 -- REPORTS TABLE
 -- ============================================
 CREATE TABLE reports (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    reporter_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    reporter_id UUID REFERENCES profiles(user_id) ON DELETE CASCADE NOT NULL,
     reported_type TEXT NOT NULL CHECK (reported_type IN ('user', 'listing', 'review', 'message')),
     reported_id UUID NOT NULL,
     reason TEXT NOT NULL CHECK (reason IN ('inappropriate_content', 'spam', 'fake_profile', 'misleading_information', 'harassment', 'fraud', 'poor_service', 'other')),
@@ -377,8 +388,8 @@ CREATE INDEX idx_reports_status ON reports(status);
 -- NOTIFICATIONS TABLE
 -- ============================================
 CREATE TABLE notifications (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID REFERENCES profiles(user_id) ON DELETE CASCADE NOT NULL,
     type TEXT NOT NULL CHECK (type IN ('new_enquiry', 'new_message', 'new_quotation', 'quotation_accepted', 'quotation_rejected', 'listing_approved', 'listing_rejected', 'listing_suspended', 'review_received', 'account_suspended', 'account_reinstated', 'report_filed', 'report_resolved')),
     title TEXT NOT NULL,
     message TEXT NOT NULL,
@@ -397,8 +408,8 @@ CREATE INDEX idx_notifications_created_at ON notifications(created_at DESC);
 -- ADMIN AUDIT LOGS TABLE
 -- ============================================
 CREATE TABLE admin_audit_logs (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    admin_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    admin_id UUID REFERENCES profiles(user_id) ON DELETE CASCADE NOT NULL,
     action TEXT NOT NULL,
     target_type TEXT NOT NULL,
     target_id UUID NOT NULL,
@@ -426,12 +437,13 @@ CREATE TABLE districts (
 -- CITIES TABLE
 -- ============================================
 CREATE TABLE cities (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     district_id TEXT REFERENCES districts(id) ON DELETE CASCADE NOT NULL,
     name TEXT NOT NULL,
     name_si TEXT,
     name_ta TEXT,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE(district_id, name)
 );
 
 CREATE INDEX idx_cities_district_id ON cities(district_id);
@@ -442,10 +454,10 @@ CREATE INDEX idx_cities_district_id ON cities(district_id);
 CREATE OR REPLACE FUNCTION update_updated_at_column()
 RETURNS TRIGGER AS $$
 BEGIN
-    NEW.updated_at = NOW();
+    NEW.updated_at = pg_catalog.now();
     RETURN NEW;
 END;
-$$ language 'plpgsql';
+$$ LANGUAGE plpgsql SET search_path = '';
 
 -- Apply updated_at triggers
 CREATE TRIGGER update_profiles_updated_at BEFORE UPDATE ON profiles FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();

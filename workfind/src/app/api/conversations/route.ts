@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { CONVERSATION_SELECT, flattenParticipant } from '@/lib/conversations'
 
 export async function GET(request: NextRequest) {
   try {
@@ -20,22 +21,11 @@ export async function GET(request: NextRequest) {
     // Fetch conversations where user is a participant
     const { data: conversations, error } = await supabase
       .from('conversations')
-      .select(`
-        *,
-        participant_1:profiles!conversations_participant_1_id_fkey (
-          id, user_id, full_name, avatar_url, role, business_name, business_logo_url,
-          verification_status, district, city, phone, whatsapp, email
-        ),
-        participant_2:profiles!conversations_participant_2_id_fkey (
-          id, user_id, full_name, avatar_url, role, business_name, business_logo_url,
-          verification_status, district, city, phone, whatsapp, email
-        ),
-        last_message:messages!conversations_last_message_at_fkey (
-          id, conversation_id, sender_id, content, message_type, read_at, created_at
-        )
-      `)
+      .select(CONVERSATION_SELECT)
       .or(`participant_1_id.eq.${userId},participant_2_id.eq.${userId}`)
       .order('last_message_at', { ascending: false })
+      .order('created_at', { referencedTable: 'last_message', ascending: false })
+      .limit(1, { referencedTable: 'last_message' })
 
     if (error) throw error
 
@@ -44,13 +34,6 @@ export async function GET(request: NextRequest) {
     const unreadCounts: Record<string, number> = {}
 
     if (conversationIds.length > 0) {
-      const { data: unreadData } = await supabase
-        .from('messages')
-        .select('conversation_id', { count: 'exact' })
-        .in('conversation_id', conversationIds)
-        .neq('sender_id', userId)
-        .is('read_at', null)
-
       // Get individual counts per conversation
       const { data: unreadByConv } = await supabase
         .from('messages')
@@ -68,10 +51,13 @@ export async function GET(request: NextRequest) {
 
     // Format conversations with the other participant's details and unread count
     const formattedConversations = conversations?.map(conv => {
-      const participant = conv.participant_1.user_id === userId ? conv.participant_2 : conv.participant_1
+      const participant = flattenParticipant(
+        conv.participant_1_id === userId ? conv.participant_2 : conv.participant_1
+      )
       return {
         ...conv,
         participant,
+        last_message: conv.last_message?.[0],
         unread_count: unreadCounts[conv.id] || 0,
       }
     }) || []
@@ -102,46 +88,20 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Participant ID is required' }, { status: 400 })
     }
 
-    // Check if conversation already exists
-    const { data: existingConv } = await supabase
-      .from('conversations')
-      .select('*')
-      .or(
-        `and(participant_1_id.eq.${user.id},participant_2_id.eq.${participant_id}),` +
-        `and(participant_1_id.eq.${participant_id},participant_2_id.eq.${user.id})`
-      )
-      .eq('listing_id', listing_id || '')
-      .eq('job_request_id', job_request_id || '')
-      .single()
-
-    if (existingConv) {
-      return NextResponse.json({ conversation: existingConv })
-    }
-
-    // Create new conversation
-    const { data: conversation, error } = await supabase
-      .from('conversations')
-      .insert({
-        participant_1_id: user.id,
-        participant_2_id: participant_id,
-        listing_id: listing_id || null,
-        job_request_id: job_request_id || null,
-        last_message_at: new Date().toISOString(),
-      })
-      .select()
-      .single()
-
+    // Reuses the conversation if these two already have one about this.
+    const { data: conversationId, error } = await supabase.rpc('get_or_create_conversation', {
+      p_other_user_id: participant_id,
+      p_listing_id: listing_id || null,
+      p_job_request_id: job_request_id || null,
+    })
     if (error) throw error
 
-    // Create notification for the other participant
-    await supabase.from('notifications').insert({
-      user_id: participant_id,
-      type: 'new_message',
-      title: 'New Conversation',
-      message: 'You have a new conversation',
-      reference_id: conversation.id,
-      reference_type: 'conversation',
-    })
+    const { data: conversation, error: fetchError } = await supabase
+      .from('conversations')
+      .select('*')
+      .eq('id', conversationId)
+      .single()
+    if (fetchError) throw fetchError
 
     return NextResponse.json({ conversation })
   } catch (error) {

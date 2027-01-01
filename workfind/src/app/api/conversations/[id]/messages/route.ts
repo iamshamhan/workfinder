@@ -1,5 +1,28 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { PARTICIPANT_FIELDS, flattenParticipant } from '@/lib/conversations'
+
+const MESSAGE_SELECT = `
+  *,
+  sender:profiles!messages_sender_id_fkey (${PARTICIPANT_FIELDS})
+`
+
+/** Adds the text being replied to, which may be on an earlier page. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function formatMessages(supabase: Awaited<ReturnType<typeof createClient>>, messages: any[]) {
+  const replyIds = [...new Set(messages.map((m) => m.reply_to_id).filter(Boolean))]
+  const { data: originals } = replyIds.length
+    ? await supabase.from('messages').select('id, sender_id, content').in('id', replyIds)
+    : { data: [] }
+  const byId = new Map((originals || []).map((m) => [m.id, m]))
+
+  return messages.map((message) => ({
+    ...message,
+    sender: flattenParticipant(message.sender),
+    reply_to_sender_id: byId.get(message.reply_to_id)?.sender_id ?? null,
+    reply_to_content: byId.get(message.reply_to_id)?.content ?? null,
+  }))
+}
 
 export async function GET(
   request: NextRequest,
@@ -41,12 +64,7 @@ export async function GET(
     // Fetch messages with sender details
     const { data: messages, error, count } = await supabase
       .from('messages')
-      .select(`
-        *,
-        sender:profiles!messages_sender_id_fkey (
-          id, user_id, full_name, avatar_url, role, business_name, business_logo_url
-        )
-      `, { count: 'exact' })
+      .select(MESSAGE_SELECT, { count: 'exact' })
       .eq('conversation_id', conversationId)
       .order('created_at', { ascending: true })
       .range((page - 1) * limit, page * limit - 1)
@@ -54,7 +72,7 @@ export async function GET(
     if (error) throw error
 
     return NextResponse.json({
-      messages: messages || [],
+      messages: await formatMessages(supabase, messages || []),
       pagination: {
         page,
         limit,
@@ -106,10 +124,6 @@ export async function POST(
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
-    const otherParticipantId = conversation.participant_1_id === user.id
-      ? conversation.participant_2_id
-      : conversation.participant_1_id
-
     // Create the message
     const { data: message, error } = await supabase
       .from('messages')
@@ -120,33 +134,14 @@ export async function POST(
         message_type,
         reply_to_id: reply_to_id || null,
       })
-      .select(`
-        *,
-        sender:profiles!messages_sender_id_fkey (
-          id, user_id, full_name, avatar_url, role, business_name, business_logo_url
-        )
-      `)
+      .select(MESSAGE_SELECT)
       .single()
 
     if (error) throw error
 
-    // Update conversation's last_message_at
-    await supabase
-      .from('conversations')
-      .update({ last_message_at: new Date().toISOString(), updated_at: new Date().toISOString() })
-      .eq('id', conversationId)
-
-    // Create notification for the other participant
-    await supabase.from('notifications').insert({
-      user_id: otherParticipantId,
-      type: 'new_message',
-      title: 'New Message',
-      message: content.length > 100 ? content.substring(0, 100) + '...' : content,
-      reference_id: conversationId,
-      reference_type: 'conversation',
-    })
-
-    return NextResponse.json({ message })
+    // The database moves the conversation to the top and notifies the other person.
+    const [formatted] = await formatMessages(supabase, [message])
+    return NextResponse.json({ message: formatted })
   } catch (error) {
     console.error('Error sending message:', error)
     return NextResponse.json(

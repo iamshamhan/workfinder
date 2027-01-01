@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { CONVERSATION_SELECT, flattenParticipant } from '@/lib/conversations'
 
 export async function GET(request: NextRequest) {
   try {
@@ -24,38 +25,11 @@ export async function GET(request: NextRequest) {
     // Get conversations where user is a participant
     const { data: conversations, error } = await supabase
       .from('conversations')
-      .select(`
-        *,
-        participant_1:profiles!conversations_participant_1_id_fkey (
-          id,
-          full_name,
-          avatar_url,
-          role
-        ),
-        participant_2:profiles!conversations_participant_2_id_fkey (
-          id,
-          full_name,
-          avatar_url,
-          role
-        ),
-        listing:service_listings!conversations_listing_id_fkey (
-          id,
-          title,
-          main_image_url
-        ),
-        job_request:job_requests!conversations_job_request_id_fkey (
-          id,
-          title
-        ),
-        last_message:messages!conversations_last_message_at_fkey (
-          content,
-          sender_id,
-          created_at,
-          message_type
-        )
-      `)
+      .select(CONVERSATION_SELECT)
       .or(`participant_1_id.eq.${user.id},participant_2_id.eq.${user.id}`)
       .order('last_message_at', { ascending: false })
+      .order('created_at', { referencedTable: 'last_message', ascending: false })
+      .limit(1, { referencedTable: 'last_message' })
 
     if (error) {
       throw error
@@ -78,7 +52,8 @@ export async function GET(request: NextRequest) {
 
         return {
           ...conv,
-          other_participant: otherParticipant,
+          other_participant: flattenParticipant(otherParticipant),
+          last_message: conv.last_message?.[0],
           unread_count: unread_count || 0,
         }
       })

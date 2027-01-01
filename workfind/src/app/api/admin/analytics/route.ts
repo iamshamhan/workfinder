@@ -161,13 +161,13 @@ function generateDailyData(dailyStats: any[], period: string): any[] {
     data.push({
       date: date.toISOString().split('T')[0],
       label: date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-      users: dayStat?.new_users || Math.floor(Math.random() * 10),
-      providers: dayStat?.new_providers || Math.floor(Math.random() * 3),
-      listings: dayStat?.new_listings || Math.floor(Math.random() * 15),
-      reviews: dayStat?.new_reviews || Math.floor(Math.random() * 20),
-      reports: dayStat?.new_reports || Math.floor(Math.random() * 5),
-      views: dayStat?.total_views || Math.floor(Math.random() * 500),
-      enquiries: dayStat?.total_enquiries || Math.floor(Math.random() * 50),
+      users: dayStat?.new_users ?? 0,
+      providers: dayStat?.new_providers ?? 0,
+      listings: dayStat?.new_listings ?? 0,
+      reviews: dayStat?.new_reviews ?? 0,
+      reports: dayStat?.new_reports ?? 0,
+      views: dayStat?.total_views ?? 0,
+      enquiries: dayStat?.total_enquiries ?? 0,
     })
   }
 

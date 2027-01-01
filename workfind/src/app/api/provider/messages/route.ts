@@ -56,28 +56,7 @@ export async function POST(request: NextRequest) {
       throw error
     }
 
-    // Update conversation last_message_at
-    await supabase
-      .from('conversations')
-      .update({ last_message_at: new Date().toISOString(), updated_at: new Date().toISOString() })
-      .eq('id', conversation_id)
-
-    // Create notification for other participant
-    const otherParticipantId = conversation.participant_1_id === user.id
-      ? conversation.participant_2_id
-      : conversation.participant_1_id
-
-    await supabase
-      .from('notifications')
-      .insert({
-        user_id: otherParticipantId,
-        type: 'new_message',
-        title: 'New Message',
-        message: `You have a new message`,
-        reference_id: conversation_id,
-        reference_type: 'conversation',
-      })
-
+    // The database moves the conversation to the top and notifies the other person.
     return NextResponse.json({ message })
   } catch (error) {
     console.error('Error sending message:', error)

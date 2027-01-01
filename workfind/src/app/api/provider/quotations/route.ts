@@ -139,32 +139,7 @@ export async function POST(request: NextRequest) {
       throw error
     }
 
-    // Update job request status to receiving_offers
-    await supabase
-      .from('job_requests')
-      .update({ status: 'receiving_offers', updated_at: new Date().toISOString() })
-      .eq('id', job_request_id)
-
-    // Create notification for customer
-    const { data: jobWithCustomer } = await supabase
-      .from('job_requests')
-      .select('customer_id')
-      .eq('id', job_request_id)
-      .single()
-
-    if (jobWithCustomer) {
-      await supabase
-        .from('notifications')
-        .insert({
-          user_id: jobWithCustomer.customer_id,
-          type: 'new_quotation',
-          title: 'New Quotation Received',
-          message: `You received a new quotation for "${jobRequest.title}"`,
-          reference_id: data.id,
-          reference_type: 'quotation',
-        })
-    }
-
+    // The database updates the job request and notifies the customer.
     return NextResponse.json({ quotation: data })
   } catch (error) {
     console.error('Error creating quotation:', error)
