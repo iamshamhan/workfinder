@@ -1,31 +1,38 @@
-import { Metadata } from 'next'
-import { redirect } from 'next/navigation'
-import { createClient } from '@/lib/supabase/server'
-import CustomerQuotationsPage from '@/components/dashboard/customer/CustomerQuotationsPage'
+import type { Metadata } from 'next'
+import { QuoteCard } from '@/components/dashboard/customer/QuoteCard'
+import { Empty, FilterTabs, PageHeader, Rows } from '@/components/dashboard/kit'
+import { Button } from '@/components/ui/Button'
+import { requireRole } from '@/lib/auth/session'
+import { isExpired, QUOTE_SELECT, type CustomerQuote } from '@/lib/dashboard/queries'
+import { first } from '@/lib/utils'
 
-export const metadata: Metadata = {
-  title: 'Quotations',
-  description: 'Compare and manage quotations for your job requests',
-}
+export const metadata: Metadata = { title: 'Quotations' }
 
-export default async function CustomerQuotationsPageWrapper() {
-  const supabase = await createClient()
+const TABS: [string, string][] = [['', 'All'], ['pending', 'To answer'], ['accepted', 'Accepted'], ['rejected', 'Not accepted']]
 
-  const { data: { user } } = await supabase.auth.getUser()
+export default async function QuotationsPage({ searchParams }: PageProps<'/dashboard/customer/quotations'>) {
+  const { supabase } = await requireRole('customer')
+  const wanted = first((await searchParams).status)
+  const status = TABS.some(([value]) => value === wanted) ? wanted : ''
+  let query = supabase.from('quotations').select(QUOTE_SELECT)
+  if (status) query = query.eq('status', status)
+  const { data, error } = await query.order('created_at', { ascending: false })
+  if (error) throw error
+  const quotes = (data as unknown as CustomerQuote[]).filter((quote) => status !== 'pending' || !isExpired(quote))
 
-  if (!user) {
-    redirect('/auth/login?redirect=/dashboard/customer/quotations')
-  }
-
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('role, status')
-    .eq('user_id', user.id)
-    .single()
-
-  if (!profile || profile.role !== 'customer' || profile.status !== 'active') {
-    redirect('/dashboard/provider')
-  }
-
-  return <CustomerQuotationsPage userId={user.id} />
+  return (
+    <>
+      <PageHeader title="Quotations" description="Prices from providers for the jobs you posted." />
+      <FilterTabs base="/dashboard/customer/quotations" current={status} options={TABS} />
+      {quotes.length ? (
+        <Rows>{quotes.map((quote) => <QuoteCard key={quote.id} quote={quote} showJob />)}</Rows>
+      ) : status ? (
+        <Empty title="No quotations here">Choose another filter to see the rest.</Empty>
+      ) : (
+        <Empty title="No quotations yet" action={<Button href="/dashboard/customer/job-requests/new">Post a job</Button>}>
+          When you post a job, the prices providers send will be listed here to compare.
+        </Empty>
+      )}
+    </>
+  )
 }

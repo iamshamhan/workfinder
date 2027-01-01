@@ -1,56 +1,21 @@
-import { Metadata } from 'next'
-import { redirect } from 'next/navigation'
-import { createClient } from '@/lib/supabase/server'
-import CreateListingPage from '@/components/dashboard/CreateListingPage'
+import type { Metadata } from 'next'
+import { PageHeader } from '@/components/dashboard/kit'
+import { ListingForm } from '@/components/dashboard/provider/ListingForm'
+import { requireProvider } from '@/lib/auth/session'
+import { getCategoryOptions } from '@/lib/dashboard/queries'
 
-export const metadata: Metadata = {
-  title: 'Create New Listing',
-  description: 'Create a new service listing for your business',
-}
+export const metadata: Metadata = { title: 'Add a service' }
 
-export default async function CreateListingPageWrapper() {
-  const supabase = await createClient()
-
-  const { data: { user } } = await supabase.auth.getUser()
-
-  if (!user) {
-    redirect('/auth/login?redirect=/dashboard/provider/listings/new')
-  }
-
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('role, status')
-    .eq('user_id', user.id)
-    .single()
-
-  if (!profile || profile.role !== 'provider' || profile.status !== 'active') {
-    redirect('/dashboard/customer')
-  }
-
-  // Fetch categories for the form
-  const { data: categories } = await supabase
-    .from('categories')
-    .select('id, name, slug')
-    .eq('is_active', true)
-    .order('display_order')
-
-  // Fetch subcategories
-  const { data: subcategories } = await supabase
-    .from('subcategories')
-    .select('id, name, slug, category_id')
-    .eq('is_active', true)
-    .order('display_order')
-
-  // Fetch provider profile for defaults
-  const { data: providerProfile } = await supabase
-    .from('provider_profiles')
-    .select('business_name, district, city, service_delivery_types')
-    .eq('user_id', user.id)
-    .single()
-
-  return <CreateListingPage
-    categories={categories || []}
-    subcategories={subcategories || []}
-    providerProfile={providerProfile}
-  />
+export default async function NewListingPage() {
+  const { supabase, provider } = await requireProvider()
+  return (
+    <>
+      <PageHeader
+        title="Add a service"
+        description="We check each service before it is shown. You will get a notification when it is published."
+        back={{ href: '/dashboard/provider/listings', label: 'My services' }}
+      />
+      <ListingForm provider={provider} categories={await getCategoryOptions(supabase)} />
+    </>
+  )
 }

@@ -1,47 +1,22 @@
-import { Metadata } from 'next'
-import { redirect } from 'next/navigation'
-import { createClient } from '@/lib/supabase/server'
-import CreateJobRequestPage from '@/components/dashboard/customer/CreateJobRequestPage'
+import type { Metadata } from 'next'
+import { JobForm } from '@/components/dashboard/customer/JobForm'
+import { PageHeader } from '@/components/dashboard/kit'
+import { requireRole } from '@/lib/auth/session'
+import { getCategoryOptions } from '@/lib/dashboard/queries'
+import { today } from '@/lib/labels'
 
-export const metadata: Metadata = {
-  title: 'Create Job Request',
-  description: 'Post a new job request and receive quotes from verified providers',
-}
+export const metadata: Metadata = { title: 'Post a job' }
 
-export default async function CreateJobRequestPageWrapper() {
-  const supabase = await createClient()
-
-  const { data: { user } } = await supabase.auth.getUser()
-
-  if (!user) {
-    redirect('/auth/login?redirect=/dashboard/customer/job-requests/new')
-  }
-
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('role, status')
-    .eq('user_id', user.id)
-    .single()
-
-  if (!profile || profile.role !== 'customer' || profile.status !== 'active') {
-    redirect('/dashboard/provider')
-  }
-
-  // Fetch categories and subcategories for the form
-  const { data: categories } = await supabase
-    .from('categories')
-    .select('id, name, slug')
-    .eq('is_active', true)
-    .order('display_order')
-
-  const { data: subcategories } = await supabase
-    .from('subcategories')
-    .select('id, name, slug, category_id')
-    .eq('is_active', true)
-    .order('display_order')
-
-  return <CreateJobRequestPage
-    categories={categories || []}
-    subcategories={subcategories || []}
-  />
+export default async function NewJobPage() {
+  const { supabase, user } = await requireRole('customer')
+  return (
+    <>
+      <PageHeader
+        title="Post a job"
+        description="Verified providers in this trade will see it and send you their prices. Posting is free, and you don't have to accept any of them."
+        back={{ href: '/dashboard/customer/job-requests', label: 'My jobs' }}
+      />
+      <JobForm userId={user.id} categories={await getCategoryOptions(supabase)} minDate={today()} />
+    </>
+  )
 }

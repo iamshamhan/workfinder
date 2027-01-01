@@ -19,7 +19,7 @@ const signFont = Stick_No_Bills({
 })
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'),
   title: {
     default: 'WorkFind - Find Trusted Service Providers in Sri Lanka',
     template: '%s | WorkFind',

@@ -1,31 +1,16 @@
-import { Metadata } from 'next'
-import { redirect } from 'next/navigation'
-import { createClient } from '@/lib/supabase/server'
-import ProviderAvailabilityPage from '@/components/dashboard/ProviderAvailabilityPage'
+import type { Metadata } from 'next'
+import { PageHeader } from '@/components/dashboard/kit'
+import { HoursForm } from '@/components/dashboard/provider/HoursForm'
+import { requireProvider } from '@/lib/auth/session'
 
-export const metadata: Metadata = {
-  title: 'Manage Availability',
-  description: 'Set your weekly availability schedule',
-}
+export const metadata: Metadata = { title: 'Opening hours' }
 
-export default async function ProviderAvailabilityPageWrapper() {
-  const supabase = await createClient()
-
-  const { data: { user } } = await supabase.auth.getUser()
-
-  if (!user) {
-    redirect('/auth/login?redirect=/dashboard/provider/availability')
-  }
-
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('role, status')
-    .eq('user_id', user.id)
-    .single()
-
-  if (!profile || profile.role !== 'provider' || profile.status !== 'active') {
-    redirect('/dashboard/customer')
-  }
-
-  return <ProviderAvailabilityPage userId={user.id} />
+export default async function HoursPage() {
+  const { provider } = await requireProvider()
+  return (
+    <>
+      <PageHeader title="Opening hours" description="Shown on your page, so customers know when to call." />
+      <HoursForm availability={provider.availability} />
+    </>
+  )
 }

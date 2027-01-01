@@ -4,12 +4,15 @@ import { BadgeCheck, MapPin } from 'lucide-react'
 import { Avatar } from '@/components/ui/Avatar'
 import { CatalogPhoto } from '@/components/marketplace/CatalogPhoto'
 import { ContactPanel } from '@/components/marketplace/ContactPanel'
+import { CountView } from '@/components/marketplace/CountView'
 import { ListingCard } from '@/components/marketplace/ListingCard'
 import { ProviderCard } from '@/components/marketplace/ProviderCard'
 import { OpeningHours, ReviewList } from '@/components/marketplace/ProviderDetails'
 import { Rating } from '@/components/marketplace/Rating'
+import { ReportButton } from '@/components/marketplace/ReportButton'
 import { SampleNotice } from '@/components/marketplace/SampleNotice'
-import { getProvider, getProviderReviews, getTopProviders, searchListings } from '@/lib/catalog'
+import { SaveButton } from '@/components/marketplace/SaveButton'
+import { getProvider, getProviderReviews, getTopProviders, isSampleCatalogue, searchListings } from '@/lib/catalog'
 import { DELIVERY_LABELS, districtName, placeName } from '@/lib/labels'
 
 type Props = { params: Promise<{ id: string }> }
@@ -28,6 +31,7 @@ export default async function ProviderPage({ params }: Props) {
   const provider = await getProvider((await params).id)
   if (!provider) notFound()
   const { category } = provider
+  const sample = await isSampleCatalogue()
 
   const [services, reviews, similar] = await Promise.all([
     searchListings({ provider: provider.id, limit: 12 }),
@@ -45,6 +49,7 @@ export default async function ProviderPage({ params }: Props) {
   return (
     <>
       <SampleNotice />
+      {!sample && <CountView type="profile" id={provider.id} />}
       <div className="relative h-44 bg-primary-700 md:h-64">
         <CatalogPhoto src={provider.cover_image_url} alt="" slug={category?.slug} sizes="100vw" priority />
       </div>
@@ -78,8 +83,10 @@ export default async function ProviderPage({ params }: Props) {
           <aside className="lg:row-span-2 lg:pt-8">
             <div className="lg:sticky lg:top-24">
               <ContactPanel provider={provider} />
+              <div className="mt-2"><SaveButton providerId={provider.id} /></div>
               <h2 className="mt-8 font-semibold text-secondary-900">Opening hours</h2>
               <div className="mt-2"><OpeningHours availability={provider.availability} /></div>
+              <div className="-ml-3 mt-4"><ReportButton type="user" id={provider.user_id} what="this provider" /></div>
             </div>
           </aside>
 

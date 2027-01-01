@@ -71,6 +71,8 @@ export function formatDate(dateString: string): string {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
+    // The server runs in another time zone, which could show the wrong day.
+    timeZone: 'Asia/Colombo',
   })
 }
 
@@ -84,3 +86,6 @@ export function getSriLankanPhoneFormat(phone: string): string {
   }
   return phone
 }
+
+/** The first value of an address parameter, which may appear more than once. */
+export const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? ''

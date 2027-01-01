@@ -35,7 +35,7 @@ export async function updateSession(request: NextRequest) {
 
   if (!user) {
     if (isAdminApi) return NextResponse.json({ error: 'Log in first.' }, { status: 401 })
-    if (isUnder(pathname, '/dashboard')) {
+    if (isUnder(pathname, '/dashboard') || isUnder(pathname, '/notifications')) {
       const url = new URL('/auth/login', request.url)
       url.searchParams.set('redirect', pathname + search)
       return redirectTo(url)

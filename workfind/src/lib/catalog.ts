@@ -24,6 +24,8 @@ export type CatalogListing = ServiceListing & {
   provider: CatalogProvider | null
   category: Pick<Category, 'id' | 'name' | 'slug'> | null
   subcategory: Pick<Subcategory, 'id' | 'name' | 'slug'> | null
+  /** Only loaded for a single service's own page. */
+  images?: { image_url: string; display_order: number }[]
 }
 
 export interface ListingFilters {
@@ -252,7 +254,7 @@ export const getListing = cache(async (id: string): Promise<CatalogListing | nul
   }
   if (!UUID.test(id)) return null
   const supabase = await createClient()
-  const { data, error } = await supabase.from('service_listings').select(LISTING_SELECT).eq('id', id).maybeSingle()
+  const { data, error } = await supabase.from('service_listings').select(`${LISTING_SELECT}, images:listing_images (image_url, display_order)`).eq('id', id).maybeSingle()
   check(error, 'this service')
   return data as unknown as CatalogListing | null
 })

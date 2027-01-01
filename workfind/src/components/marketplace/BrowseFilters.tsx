@@ -7,10 +7,8 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Select, type SelectOption } from '@/components/ui/Select'
 import { SRI_LANKAN_DISTRICTS } from '@/constants/sri-lanka'
-import { DELIVERY_LABELS, PRICING_LABELS } from '@/lib/labels'
+import { DELIVERY_LABELS, PRICING_LABELS, toOptions } from '@/lib/labels'
 import { cn } from '@/lib/utils'
-
-const toOptions = (labels: Record<string, string>) => Object.entries(labels).map(([value, label]) => ({ value, label }))
 
 const sortOptions = [
   { value: '', label: 'Most viewed' },

@@ -126,12 +126,12 @@ export default async function BrowsePage({
               </div>
             ) : (
               <div className="mt-4 rounded-xl bg-secondary-100 px-6 py-12 sm:px-10">
-                <h2 className="text-xl font-semibold text-secondary-900">Nothing matches those filters yet</h2>
+                <h2 className="text-xl font-semibold text-secondary-900">{tags.length ? 'Nothing matches those filters yet' : 'No services here yet'}</h2>
                 <p className="mt-2 max-w-prose text-secondary-600">
-                  Remove a filter, try a nearby district, or post the job and let providers send you quotes.
+                  {tags.length > 0 && 'Remove a filter or try a nearby district. '}Post the job and let providers send you quotes.
                 </p>
                 <div className="mt-6 flex flex-wrap gap-3">
-                  <Button href="/browse" variant="outline">Clear filters</Button>
+                  {tags.length > 0 && <Button href="/browse" variant="outline">Clear filters</Button>}
                   <Button href="/dashboard/customer/job-requests/new">Post a job</Button>
                 </div>
               </div>

@@ -1,15 +1,18 @@
 import type { Metadata } from 'next'
+import Image from 'next/image'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { BadgeCheck } from 'lucide-react'
 import { Avatar } from '@/components/ui/Avatar'
 import { CatalogPhoto } from '@/components/marketplace/CatalogPhoto'
 import { ContactPanel } from '@/components/marketplace/ContactPanel'
+import { CountView } from '@/components/marketplace/CountView'
 import { ListingCard } from '@/components/marketplace/ListingCard'
 import { ReviewList } from '@/components/marketplace/ProviderDetails'
 import { Rating } from '@/components/marketplace/Rating'
+import { ReportButton } from '@/components/marketplace/ReportButton'
 import { SampleNotice } from '@/components/marketplace/SampleNotice'
-import { getListing, getProviderReviews, searchListings } from '@/lib/catalog'
+import { getListing, getProviderReviews, isSampleCatalogue, searchListings } from '@/lib/catalog'
 import { DELIVERY_LABELS, districtName, placeName, priceLabel, PRICING_LABELS } from '@/lib/labels'
 
 type Props = { params: Promise<{ id: string }> }
@@ -28,12 +31,18 @@ export default async function ServicePage({ params }: Props) {
   const listing = await getListing((await params).id)
   if (!listing) notFound()
   const { provider, category } = listing
+  const sample = await isSampleCatalogue()
 
   const [reviews, similar] = await Promise.all([
     provider ? getProviderReviews(provider.id, 10) : [],
     category ? searchListings({ category: category.slug, limit: 5 }) : null,
   ])
   const others = (similar?.listings ?? []).filter((item) => item.id !== listing.id).slice(0, 4)
+
+  const photos = (listing.images ?? [])
+    .sort((a, b) => a.display_order - b.display_order)
+    .map((image) => image.image_url)
+    .filter((url) => url !== listing.main_image_url)
 
   const facts = [
     ['How they charge', PRICING_LABELS[listing.pricing_type]],
@@ -46,6 +55,7 @@ export default async function ServicePage({ params }: Props) {
   return (
     <>
       <SampleNotice />
+      {!sample && <CountView type="listing" id={listing.id} />}
       <div className="container py-6 md:py-10">
         <nav aria-label="Breadcrumb" className="flex flex-wrap gap-x-2 text-secondary-500">
           <Link href="/browse" className="hover:text-secondary-900 hover:underline">All services</Link>
@@ -63,6 +73,17 @@ export default async function ServicePage({ params }: Props) {
             <div className="relative mt-5 aspect-[16/9] overflow-hidden rounded-xl bg-secondary-100">
               <CatalogPhoto src={listing.main_image_url} alt={listing.title} slug={category?.slug} sizes="(min-width: 1024px) 800px, 100vw" priority />
             </div>
+            {photos.length > 0 && (
+              <ul className="mt-3 grid grid-cols-3 gap-3 sm:grid-cols-4">
+                {photos.map((photo, index) => (
+                  <li key={photo}>
+                    <a href={photo} target="_blank" rel="noopener noreferrer" className="relative block aspect-[4/3] overflow-hidden rounded-lg bg-secondary-100">
+                      <Image src={photo} alt={`${listing.title}, photo ${index + 2}`} fill sizes="200px" className="object-cover" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
 
           <aside className="lg:row-span-2">
@@ -85,6 +106,7 @@ export default async function ServicePage({ params }: Props) {
                     </span>
                   </Link>
                   <ContactPanel provider={provider} listing={{ id: listing.id, title: listing.title }} />
+                  <div className="-ml-3 mt-3"><ReportButton type="listing" id={listing.id} what="this service" /></div>
                 </>
               )}
             </div>
