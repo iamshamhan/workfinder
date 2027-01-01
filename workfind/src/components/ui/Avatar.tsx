@@ -98,7 +98,7 @@ export function AvatarGroup({
           alt={avatar.alt}
           fallback={avatar.fallback}
           size="sm"
-          className={cn('border-2 border-white dark:border-secondary-900', 'ring-2 ring-white dark:ring-secondary-900', index === 0 ? 'z-10' : undefined)}
+          className={cn('border-2 border-white', 'ring-2 ring-white', index === 0 ? 'z-10' : undefined)}
         />
       ))}
       {remainingCount > 0 && (
@@ -107,8 +107,8 @@ export function AvatarGroup({
             'w-8 h-8 text-xs',
             'bg-secondary-100 text-secondary-600',
             'flex items-center justify-center font-medium',
-            'rounded-full border-2 border-white dark:border-secondary-900',
-            'ring-2 ring-white dark:ring-secondary-900'
+            'rounded-full border-2 border-white',
+            'ring-2 ring-white'
           )}
           role="img"
           aria-label={`${remainingCount} more people`}

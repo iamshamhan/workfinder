@@ -35,7 +35,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   ) => {
     const baseStyles = `
       inline-flex items-center justify-center gap-2
-      font-medium transition-all duration-150 ease-out
+      font-semibold transition-colors duration-150 ease-out
       rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2
       disabled:opacity-50 disabled:cursor-not-allowed
       whitespace-nowrap
@@ -46,7 +46,6 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         bg-primary-600 text-white
         hover:bg-primary-700 active:bg-primary-800
         focus-visible:ring-primary-500
-        shadow-sm hover:shadow-md
       `,
       secondary: `
         bg-secondary-100 text-secondary-900
@@ -55,7 +54,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         border border-secondary-200
       `,
       outline: `
-        bg-transparent text-primary-600
+        bg-white text-primary-700
         hover:bg-primary-50 active:bg-primary-100
         focus-visible:ring-primary-500
         border border-primary-300
@@ -69,33 +68,29 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         bg-error-600 text-white
         hover:bg-error-700 active:bg-error-800
         focus-visible:ring-error-500
-        shadow-sm hover:shadow-md
       `,
       success: `
         bg-success-600 text-white
         hover:bg-success-700 active:bg-success-800
         focus-visible:ring-success-500
-        shadow-sm hover:shadow-md
       `,
       danger: `
         bg-error-600 text-white
         hover:bg-error-700 active:bg-error-800
         focus-visible:ring-error-500
-        shadow-sm hover:shadow-md
       `,
       default: `
         bg-primary-600 text-white
         hover:bg-primary-700 active:bg-primary-800
         focus-visible:ring-primary-500
-        shadow-sm hover:shadow-md
       `,
     }
 
     const sizeStyles = {
       xs: 'px-2.5 py-1.5 text-xs gap-1 min-h-[32px]',
       sm: 'px-3 py-1.5 text-sm gap-1.5 min-h-[36px]',
-      md: 'px-4 py-2 text-base gap-2 min-h-[40px]',
-      lg: 'px-6 py-3 text-lg gap-2 min-h-[48px]',
+      md: 'px-4 py-2 text-[15px] gap-2 min-h-[42px]',
+      lg: 'px-5 py-2.5 text-base gap-2 min-h-[48px]',
       xl: 'px-8 py-4 text-xl gap-2.5 min-h-[56px]',
       icon: 'p-2 min-h-[36px] min-w-[36px] aspect-square',
     }

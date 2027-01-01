@@ -10,7 +10,6 @@ export const metadata: Metadata = {
 export default function PrivacyPage() {
   return (
     <PublicPage
-      eyebrow="Legal"
       title="Privacy policy"
       description="This policy explains what information the marketplace stores and who can see it. It is a working draft for the Sri Lankan launch."
     >

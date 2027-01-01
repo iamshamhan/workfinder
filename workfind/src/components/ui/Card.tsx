@@ -10,16 +10,16 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(
   ({ children, variant = 'default', padding = 'md', className, ...props }, ref) => {
     const variantStyles = {
       default: 'bg-white border border-secondary-200',
-      outlined: 'bg-white border-2 border-secondary-300',
-      elevated: 'bg-white border-none shadow-lg',
-      interactive: 'bg-white border border-secondary-200 transition-all duration-200 hover:shadow-lg hover:border-primary-300 cursor-pointer',
+      outlined: 'bg-white border border-secondary-200',
+      elevated: 'bg-white border border-secondary-200 shadow-sm',
+      interactive: 'bg-white border border-secondary-200 transition-colors duration-150 hover:border-primary-500 hover:bg-primary-50/40 cursor-pointer',
     }
 
     const paddingStyles = {
       none: '',
       sm: 'p-4',
-      md: 'p-6',
-      lg: 'p-8',
+      md: 'p-5',
+      lg: 'p-5 sm:p-6',
     }
 
     return (

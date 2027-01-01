@@ -48,7 +48,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         <div className="relative">
           {leftIcon && (
             <div
-              className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-secondary-400"
+              className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-secondary-500"
               aria-hidden="true"
             >
               {leftIcon}
@@ -71,14 +71,14 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
               rightIcon ? 'pr-10' : '',
               error
                 ? 'border-error-300 focus-visible:ring-error-500 focus-visible:border-error-500'
-                : 'border-secondary-200 hover:border-secondary-300 focus-visible:border-primary-500 focus-visible:ring-primary-500',
+                : 'border-secondary-300 hover:border-secondary-400 focus-visible:border-primary-500 focus-visible:ring-primary-500',
               className
             )}
             {...props}
           />
           {rightIcon && (
             <div
-              className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-secondary-400"
+              className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-secondary-500"
               aria-hidden="true"
             >
               {rightIcon}
@@ -152,7 +152,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
             'disabled:bg-secondary-50 disabled:text-secondary-500 disabled:cursor-not-allowed',
             error
               ? 'border-error-300 focus-visible:ring-error-500 focus-visible:border-error-500'
-              : 'border-secondary-200 hover:border-secondary-300 focus-visible:border-primary-500 focus-visible:ring-primary-500',
+              : 'border-secondary-300 hover:border-secondary-400 focus-visible:border-primary-500 focus-visible:ring-primary-500',
             className
           )}
           {...props}

@@ -25,7 +25,13 @@ export interface ModalProps {
   loading?: boolean
 }
 
-export const Modal = forwardRef<HTMLDivElement, ModalProps>(
+export const Modal = forwardRef<HTMLDivElement, ModalProps>((props, ref) =>
+  props.isOpen ? <ModalDialog {...props} ref={ref} /> : null
+)
+
+Modal.displayName = 'Modal'
+
+const ModalDialog = forwardRef<HTMLDivElement, ModalProps>(
   (
     {
       isOpen,
@@ -48,8 +54,6 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
     },
     ref
   ) => {
-    if (!isOpen) return null
-
     const sizeStyles = {
       sm: 'max-w-sm',
       md: 'max-w-md',
@@ -80,15 +84,12 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
 
         // Prevent body scroll
         document.body.style.overflow = 'hidden'
-      } else {
-        document.body.style.overflow = ''
-        // Restore focus to trigger element
-        previousActiveElement.current?.focus()
       }
 
-    return () => {
-      document.body.style.overflow = ''
-    }
+      return () => {
+        document.body.style.overflow = ''
+        previousActiveElement.current?.focus()
+      }
     }, [isOpen])
 
     const handleKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
@@ -196,24 +197,12 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
             )}
           </div>
         </div>
-        <style jsx global>{`
-          @keyframes fade-in {
-            from { opacity: 0; }
-            to { opacity: 1; }
-          }
-          @keyframes slide-up {
-            from { opacity: 0; transform: translateY(10px); }
-            to { opacity: 1; transform: translateY(0); }
-          }
-          .animate-fade-in { animation: fade-in 200ms ease-out; }
-          .animate-slide-up { animation: slide-up 200ms ease-out; }
-        `}</style>
       </Fragment>
     )
   }
 )
 
-Modal.displayName = 'Modal'
+ModalDialog.displayName = 'ModalDialog'
 
 export interface ModalFooterProps {
   children: ReactNode

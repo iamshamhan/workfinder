@@ -9,7 +9,6 @@ export const metadata: Metadata = {
 export default function TermsPage() {
   return (
     <PublicPage
-      eyebrow="Legal"
       title="Terms and conditions"
       description="These terms describe how customers, service providers and WorkFind use the marketplace. They are a working draft for the product and should be reviewed before a public launch."
     >

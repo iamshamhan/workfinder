@@ -9,20 +9,20 @@ export const metadata: Metadata = {
 
 export default function LocationsPage() {
   return (
-    <div className="min-h-screen bg-secondary-50">
-      <section className="border-b border-secondary-200 bg-white">
-        <div className="container py-12 md:py-16">
-          <h1 className="text-3xl font-bold text-secondary-900 md:text-4xl">Service locations</h1>
+    <div>
+      <section>
+        <div className="container pt-10 md:pt-16">
+          <h1 className="font-sign text-5xl text-secondary-900 md:text-6xl">Find services by district</h1>
           <p className="mt-4 max-w-2xl text-lg text-secondary-600">
-            Districts are managed in one list and used by search, profiles and this directory.
+            Choose your district to see who works there.
           </p>
         </div>
       </section>
-      <section className="container grid gap-8 py-12 md:grid-cols-2 lg:grid-cols-3">
+      <section className="container grid gap-x-8 gap-y-6 py-10 md:grid-cols-2 lg:grid-cols-3">
         {SRI_LANKAN_PROVINCES.map((province) => {
           const districts = SRI_LANKAN_DISTRICTS.filter((district) => district.province === province)
           return (
-            <div key={province} className="rounded-2xl border border-secondary-200 bg-white p-6">
+            <div key={province} className="border-t border-secondary-200 pt-4">
               <h2 className="font-semibold text-secondary-900">{province} Province</h2>
               <ul className="mt-4 space-y-2">
                 {districts.map((district) => (
