@@ -47,7 +47,7 @@ interface CompletionData {
 export default function ProviderProfileCompletionPage({ userId }: ProviderProfileCompletionPageProps) {
   const [completion, setCompletion] = useState<CompletionData | null>(null)
   const [isLoading, setIsLoading] = useState(true)
-  const [toasts, setToasts] = useState<Array<{id: string, message: string, type: 'success' | 'error' | 'info'}>>([])
+  const [toasts, setToasts] = useState<Toast[]>([])
 
   useEffect(() => {
     fetchCompletion()

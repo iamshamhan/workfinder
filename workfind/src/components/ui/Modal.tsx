@@ -10,12 +10,19 @@ export interface ModalProps {
   onClose: () => void
   title?: string
   description?: string
-  children: ReactNode
+  children?: ReactNode
   size?: 'sm' | 'md' | 'lg' | 'xl' | 'full'
   showCloseButton?: boolean
   closeOnOverlayClick?: boolean
   closeOnEscape?: boolean
   className?: string
+  confirmText?: string
+  cancelText?: string
+  confirmVariant?: string
+  variant?: string
+  onConfirm?: (() => void | Promise<void>) | (() => any)
+  isLoading?: boolean
+  loading?: boolean
 }
 
 export const Modal = forwardRef<HTMLDivElement, ModalProps>(
@@ -31,6 +38,13 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
       closeOnOverlayClick = true,
       closeOnEscape = true,
       className,
+      confirmText,
+      cancelText = 'Cancel',
+      confirmVariant,
+      variant,
+      onConfirm,
+      isLoading = false,
+      loading = false,
     },
     ref
   ) => {
@@ -166,6 +180,20 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
             <div className="flex-1 overflow-y-auto p-6">
               {children}
             </div>
+            {(confirmText || onConfirm) && (
+              <div className="flex items-center justify-end gap-3 p-6 border-t border-secondary-100">
+                <Button variant="outline" onClick={onClose}>
+                  {cancelText}
+                </Button>
+                <Button
+                  variant={((confirmVariant || variant || 'primary') as any)}
+                  isLoading={isLoading || loading}
+                  onClick={onConfirm || undefined}
+                >
+                  {confirmText || 'Confirm'}
+                </Button>
+              </div>
+            )}
           </div>
         </div>
         <style jsx global>{`

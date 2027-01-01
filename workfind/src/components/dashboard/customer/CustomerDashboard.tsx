@@ -197,7 +197,7 @@ export default function CustomerDashboard({ userId }: CustomerDashboardProps) {
         </div>
 
         {/* Tabs */}
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="mb-6">
+        <Tabs value={activeTab} onValueChange={(val) => setActiveTab(val as any)} className="mb-6">
           <Tabs.List>
             <Tabs.Trigger value="overview">Overview</Tabs.Trigger>
             <Tabs.Trigger value="enquiries">Enquiries</Tabs.Trigger>

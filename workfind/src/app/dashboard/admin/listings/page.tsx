@@ -103,7 +103,7 @@ export default function ListingsModerationPage() {
   })
   const [selectedListing, setSelectedListing] = useState<Listing | null>(null)
   const [showActionModal, setShowActionModal] = useState(false)
-  const [modalAction, setModalAction] = useState<'approve' | 'reject' | 'suspend' | 'activate'>('approve')
+  const [modalAction, setModalAction] = useState<'approve' | 'reject' | 'suspend' | 'activate' | 'delete'>('approve')
   const [rejectionReason, setRejectionReason] = useState('')
   const [actionLoading, setActionLoading] = useState<string | null>(null)
 
@@ -218,7 +218,7 @@ export default function ListingsModerationPage() {
   }
 
   const getStatusActions = (listing: Listing) => {
-    const actions = [
+    const actions: Array<{ label: string; icon: React.ReactNode; onClick: () => void; danger?: boolean }> = [
       { label: 'View Details', icon: <Eye className="w-4 h-4" />, onClick: () => { /* navigate */ } },
       { label: 'Edit', icon: <Edit className="w-4 h-4" />, onClick: () => { /* navigate */ } },
     ]
@@ -522,18 +522,22 @@ export default function ListingsModerationPage() {
             ? `Please provide a reason for rejecting "${selectedListing?.title}".`
             : modalAction === 'suspend'
             ? `Are you sure you want to suspend "${selectedListing?.title}"? It will be hidden from customers.`
+            : modalAction === 'delete' ? 'Are you sure you want to delete this listing?'
             : `Are you sure you want to activate "${selectedListing?.title}"? It will be published again.`
         }
         confirmText={
+          modalAction === 'delete' ? undefined :
           modalAction === 'approve' ? 'Approve' :
           modalAction === 'reject' ? 'Reject' :
           modalAction === 'suspend' ? 'Suspend' : 'Activate'
         }
-        onConfirm={() => selectedListing && modalAction !== 'delete' && handleListingAction(selectedListing.id, modalAction)}
+        onConfirm={modalAction === 'delete' ? undefined : () => {
+          if (selectedListing) handleListingAction(selectedListing.id, modalAction as any)
+        }}
         loading={actionLoading === selectedListing?.id}
         variant={
           modalAction === 'approve' ? 'primary' :
-          modalAction === 'reject' || modalAction === 'suspend' ? 'danger' : 'primary'
+          modalAction === 'reject' || modalAction === 'suspend' || modalAction === 'delete' ? 'danger' : 'primary'
         }
       >
         {modalAction === 'reject' && (

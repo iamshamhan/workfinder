@@ -270,7 +270,7 @@ export async function listFiles(
   bucket: StorageBucket,
   folderPath: string,
   options?: { limit?: number; offset?: number; sortBy?: { column: string; order: 'asc' | 'desc' } }
-): Promise<{ name: string; id: string | null; updated_at: string; created_at: string; last_accessed_at: string; metadata: Record<string, unknown> }[]> {
+): Promise<{ name: string; id: string | null; updated_at: string | null; created_at: string | null; last_accessed_at: string | null; metadata: Record<string, unknown> | null }[]> {
   const supabase = createClient();
 
   const { data, error } = await supabase.storage
@@ -295,7 +295,7 @@ export async function listFilesServer(
   bucket: StorageBucket,
   folderPath: string,
   options?: { limit?: number; offset?: number; sortBy?: { column: string; order: 'asc' | 'desc' } }
-): Promise<{ name: string; id: string | null; updated_at: string; created_at: string; last_accessed_at: string; metadata: Record<string, unknown> }[]> {
+): Promise<{ name: string; id: string | null; updated_at: string | null; created_at: string | null; last_accessed_at: string | null; metadata: Record<string, unknown> | null }[]> {
   const supabase = await createServerClient();
 
   const { data, error } = await supabase.storage
@@ -417,7 +417,7 @@ export async function downloadFileServer(bucket: StorageBucket, path: string): P
 export async function getFileInfo(
   bucket: StorageBucket,
   path: string
-): Promise<{ id: string | null; name: string; updated_at: string; created_at: string; last_accessed_at: string; metadata: Record<string, unknown> } | null> {
+): Promise<{ id: string | null; name: string; updated_at: string | null; created_at: string | null; last_accessed_at: string | null; metadata: Record<string, unknown> | null } | null> {
   const supabase = createClient();
   const parts = path.split('/');
   const fileName = parts.pop() || '';
@@ -442,7 +442,7 @@ export async function getFileInfo(
 export async function getFileInfoServer(
   bucket: StorageBucket,
   path: string
-): Promise<{ id: string | null; name: string; updated_at: string; created_at: string; last_accessed_at: string; metadata: Record<string, unknown> } | null> {
+): Promise<{ id: string | null; name: string; updated_at: string | null; created_at: string | null; last_accessed_at: string | null; metadata: Record<string, unknown> | null } | null> {
   const supabase = await createServerClient();
   const parts = path.split('/');
   const fileName = parts.pop() || '';

@@ -78,20 +78,20 @@ export async function GET(request: NextRequest) {
         .from('job_requests')
         .select('*', { count: 'exact', head: true })
         .eq('status', 'completed')
-        .in('id', supabase
+        .in('id', (supabase
           .from('quotations')
           .select('job_request_id')
           .eq('provider_id', providerProfile.id)
-          .eq('status', 'accepted')
+          .eq('status', 'accepted') as any)
         ),
 
       supabase
         .from('messages')
         .select('id', { count: 'exact' })
-        .eq('conversation_id', supabase
+        .eq('conversation_id', (supabase
           .from('conversations')
           .select('id')
-          .or(`participant_1_id.eq.${user.id},participant_2_id.eq.${user.id}`)
+          .or(`participant_1_id.eq.${user.id},participant_2_id.eq.${user.id}`) as any)
         )
         .neq('sender_id', user.id)
         .is('read_at', null),

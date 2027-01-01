@@ -4,7 +4,9 @@ import { SRI_LANKAN_DISTRICTS } from '@/constants/sri-lanka'
 import { mockCategories, mockListings, mockProviders, searchListings, getProviderById, getCategoryBySlug, SearchFilters } from '@/lib/mock-data'
 import Link from 'next/link'
 import SearchClient from './search-client'
-import { SelectOption } from '@/components/ui/Select'
+import { Select, SelectOption } from '@/components/ui/Select'
+import { Input } from '@/components/ui/Input'
+import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { CategoryIcon } from '@/components/marketplace/CategoryIcon'
 
@@ -130,7 +132,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                   placeholder="Select Category"
                   options={categoryOptions}
                   leftIcon={<Briefcase className="w-5 h-5" aria-hidden="true" />}
-                  onChange={(value) => {
+                  onChange={(value: string) => {
                     const params = new URLSearchParams()
                     if (value) params.set('category', value)
                     window.location.href = `/browse?${params.toString()}`
@@ -146,7 +148,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                   placeholder="Select District"
                   options={districtOptions}
                   leftIcon={<MapPin className="w-5 h-5" aria-hidden="true" />}
-                  onChange={(value) => {
+                  onChange={(value: string) => {
                     const params = new URLSearchParams()
                     if (value) params.set('district', value)
                     window.location.href = `/browse?${params.toString()}`

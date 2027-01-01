@@ -9,19 +9,9 @@ interface ScrollAreaProps extends React.HTMLAttributes<HTMLDivElement> {
 
 export const ScrollArea = forwardRef<HTMLDivElement, ScrollAreaProps>(
   ({ className, children, style, ...props }, ref) => {
-    const scrollRef = useRef<HTMLDivElement>(null)
-
-    useImperativeHandle(ref, () => ({
-      scrollTo: (options: ScrollToOptions) => {
-        scrollRef.current?.scrollTo(options)
-      },
-      scrollTop: scrollRef.current?.scrollTop,
-      scrollLeft: scrollRef.current?.scrollLeft,
-    }))
-
     return (
       <div
-        ref={scrollRef}
+        ref={ref}
         className={cn(
           'overflow-auto',
           'scrollbar-thin',
@@ -41,7 +31,11 @@ export const ScrollArea = forwardRef<HTMLDivElement, ScrollAreaProps>(
 
 ScrollArea.displayName = 'ScrollArea'
 
-export const ScrollBar = forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
+export interface ScrollBarProps extends React.HTMLAttributes<HTMLDivElement> {
+  orientation?: 'vertical' | 'horizontal'
+}
+
+export const ScrollBar = forwardRef<HTMLDivElement, ScrollBarProps>(
   ({ className, orientation = 'vertical', ...props }, ref) => {
     return (
       <div

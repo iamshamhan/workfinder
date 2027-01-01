@@ -5,32 +5,50 @@ import { cn } from '@/lib/utils'
 import { ChevronDown, Check } from 'lucide-react'
 
 export interface DropdownOption {
-  value: string
-  label: string
+  value?: string
+  label?: string
   icon?: React.ReactNode
   disabled?: boolean
   danger?: boolean
+  divider?: boolean
+  href?: string
+  onClick?: (e?: any) => void
 }
 
 export interface DropdownProps {
   trigger: React.ReactNode
-  options: DropdownOption[]
+  options?: DropdownOption[]
+  items?: DropdownOption[]
   onSelect?: (value: string, option: DropdownOption) => void
-  align?: 'left' | 'right'
+  align?: 'left' | 'right' | 'start' | 'end'
   className?: string
+  children?: React.ReactNode
+  isOpen?: boolean
+  onClose?: () => void
 }
 
 export function Dropdown({
   trigger,
   options,
+  items,
   onSelect,
   align = 'left',
   className,
+  isOpen: propIsOpen,
+  onClose: propOnClose,
 }: DropdownProps) {
-  const [isOpen, setIsOpen] = useState(false)
+  const [internalIsOpen, setInternalIsOpen] = useState(false)
+  const isControlled = propIsOpen !== undefined
+  const isOpen = isControlled ? propIsOpen : internalIsOpen
+  const setIsOpen = (val: boolean) => {
+    if (!val && propOnClose) propOnClose()
+    if (!isControlled) setInternalIsOpen(val)
+  }
   const dropdownRef = useRef<HTMLDivElement>(null)
-  const triggerRef = useRef<HTMLButtonElement>(null)
+  const triggerRef = useRef<HTMLDivElement>(null)
   const focusedIndexRef = useRef<number>(-1)
+
+  const effectiveOptions = options || items || []
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -48,8 +66,8 @@ export function Dropdown({
     if (!isOpen) return
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      const enabledOptions = options.filter(o => !o.disabled)
-      const enabledIndices = options.map((o, i) => !o.disabled ? i : -1).filter(i => i !== -1)
+      const enabledOptions = effectiveOptions.filter(o => !o.disabled && !o.divider)
+      const enabledIndices = effectiveOptions.map((o, i) => (!o.disabled && !o.divider) ? i : -1).filter(i => i !== -1)
 
       if (enabledIndices.length === 0) return
 
@@ -84,7 +102,8 @@ export function Dropdown({
         case ' ':
           if (focusedIndexRef.current !== -1) {
             e.preventDefault()
-            handleOptionClick(options[focusedIndexRef.current])
+            const sel = effectiveOptions[focusedIndexRef.current]
+            if (sel) handleOptionClick(sel)
           }
           break
         case 'Escape':
@@ -100,11 +119,16 @@ export function Dropdown({
 
     document.addEventListener('keydown', handleKeyDown)
     return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [isOpen, options])
+  }, [isOpen, effectiveOptions])
 
   const handleOptionClick = (option: DropdownOption) => {
-    if (option.disabled) return
-    onSelect?.(option.value, option)
+    if (option.disabled || option.divider) return
+    if (option.onClick) {
+      option.onClick()
+    }
+    if (option.value && onSelect) {
+      onSelect(option.value, option)
+    }
     setIsOpen(false)
     triggerRef.current?.focus()
   }
@@ -141,16 +165,19 @@ export function Dropdown({
             className={cn(
               'absolute z-50 mt-1 min-w-[180px] bg-white rounded-lg shadow-lg border border-secondary-200',
               'py-1 animate-fade-in',
-              align === 'right' ? 'right-0' : 'left-0'
+              (align === 'right' || align === 'end') ? 'right-0' : 'left-0'
             )}
             role="menu"
             aria-orientation="vertical"
           >
-            {options.map((option, index) => {
+            {effectiveOptions.map((option, index) => {
+              if (option.divider) {
+                return <div key={`divider-${index}`} className="my-1 border-t border-secondary-100" />
+              }
               const isFocused = focusedIndexRef.current === index
               return (
                 <button
-                  key={option.value}
+                  key={option.value || `opt-${index}`}
                   ref={isFocused ? (el: HTMLButtonElement | null) => { if (el) el.focus() } : undefined}
                   onClick={() => handleOptionClick(option)}
                   disabled={option.disabled}

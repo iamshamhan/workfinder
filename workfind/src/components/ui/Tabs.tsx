@@ -12,37 +12,67 @@ export interface TabItem {
   children?: React.ReactNode
 }
 
+interface TabsContextType {
+  activeValue: string
+  setActiveValue: (val: string) => void
+  variant?: 'line' | 'enclosed' | 'soft'
+}
+
+const TabsContext = React.createContext<TabsContextType>({
+  activeValue: '',
+  setActiveValue: () => {},
+})
+
 export interface TabsProps {
-  tabs: TabItem[]
+  tabs?: TabItem[]
   defaultValue?: string
   value?: string
   onChange?: (value: string) => void
+  onValueChange?: (value: string) => void
   variant?: 'line' | 'enclosed' | 'soft'
   fullWidth?: boolean
   className?: string
+  children?: React.ReactNode
 }
 
 export function Tabs({
-  tabs,
+  tabs = [],
   defaultValue,
   value,
   onChange,
+  onValueChange,
   variant = 'line',
   fullWidth = false,
   className,
+  children,
 }: TabsProps) {
   const isControlled = value !== undefined
   const [uncontrolledValue, setUncontrolledValue] = useState(defaultValue || tabs[0]?.value || '')
   const activeValue = isControlled ? value : uncontrolledValue
   const tabRefs = useRef<Map<string, HTMLButtonElement>>(new Map())
 
-  const handleTabClick = (tabValue: string) => {
-    const tab = tabs.find(t => t.value === tabValue)
-    if (tab?.disabled) return
+  const handleValueChange = (tabValue: string) => {
     if (!isControlled) {
       setUncontrolledValue(tabValue)
     }
     onChange?.(tabValue)
+    onValueChange?.(tabValue)
+  }
+
+  if (children) {
+    return (
+      <TabsContext.Provider value={{ activeValue, setActiveValue: handleValueChange, variant }}>
+        <div className={cn('w-full', className)}>
+          {children}
+        </div>
+      </TabsContext.Provider>
+    )
+  }
+
+  const handleTabClick = (tabValue: string) => {
+    const tab = tabs.find(t => t.value === tabValue)
+    if (tab?.disabled) return
+    handleValueChange(tabValue)
   }
 
   // Handle keyboard navigation
@@ -200,9 +230,68 @@ export function Tabs({
   )
 }
 
-// Add children to TabItem
-declare module '@/components/ui/Tabs' {
-  export interface TabItem {
-    children?: React.ReactNode
-  }
+export function TabsList({ children, className }: { children: React.ReactNode; className?: string }) {
+  return (
+    <div className={cn('flex items-center gap-1 border-b border-secondary-200', className)} role="tablist">
+      {children}
+    </div>
+  )
 }
+
+export function TabsTrigger({
+  value,
+  children,
+  className,
+  disabled,
+}: {
+  value: string
+  children: React.ReactNode
+  className?: string
+  disabled?: boolean
+}) {
+  const { activeValue, setActiveValue } = React.useContext(TabsContext)
+  const isSelected = activeValue === value
+
+  return (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={isSelected}
+      disabled={disabled}
+      onClick={() => setActiveValue(value)}
+      className={cn(
+        'px-4 py-2 font-medium text-sm transition-all duration-150',
+        isSelected
+          ? 'text-primary-600 border-b-2 border-primary-600 font-semibold'
+          : 'text-secondary-600 hover:text-secondary-900',
+        disabled && 'opacity-50 cursor-not-allowed',
+        className
+      )}
+    >
+      {children}
+    </button>
+  )
+}
+
+export function TabsContent({
+  value,
+  children,
+  className,
+}: {
+  value: string
+  children: React.ReactNode
+  className?: string
+}) {
+  const { activeValue } = React.useContext(TabsContext)
+  if (activeValue !== value) return null
+
+  return (
+    <div role="tabpanel" tabIndex={0} className={cn('mt-4 animate-fade-in', className)}>
+      {children}
+    </div>
+  )
+}
+
+Tabs.List = TabsList
+Tabs.Trigger = TabsTrigger
+Tabs.Content = TabsContent

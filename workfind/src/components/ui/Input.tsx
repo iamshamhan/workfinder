@@ -7,6 +7,7 @@ export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string
   error?: string
   hint?: string
+  description?: string
   leftIcon?: React.ReactNode
   rightIcon?: React.ReactNode
   fullWidth?: boolean
@@ -18,6 +19,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
       label,
       error,
       hint,
+      description,
       leftIcon,
       rightIcon,
       fullWidth = true,
@@ -30,6 +32,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
     ref
   ) => {
     const inputId = id || label?.toLowerCase().replace(/\s+/g, '-')
+    const helpText = hint || description
 
     return (
       <div className={cn('w-full', fullWidth && 'w-full')}>
@@ -87,9 +90,9 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             {error}
           </p>
         )}
-        {hint && !error && (
+        {helpText && !error && (
           <p id={`${inputId}-hint`} className="mt-1.5 text-sm text-secondary-500">
-            {hint}
+            {helpText}
           </p>
         )}
       </div>

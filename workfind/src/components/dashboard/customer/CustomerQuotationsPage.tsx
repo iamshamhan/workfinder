@@ -17,6 +17,7 @@ import {
   Edit,
   Download,
   Calendar,
+  Star,
 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
@@ -525,83 +526,6 @@ export default function CustomerQuotationsPage({ userId }: CustomerQuotationsPag
         )}
       </div>
     )
-  }
-
-  const addToast = (message: string, type: 'success' | 'error' | 'info' = 'info') => {
-    const id = Date.now().toString()
-    setToasts(prev => [...prev, { id, title: type === 'error' ? 'Error' : type === 'success' ? 'Success' : 'Notice', message, type }])
-    setTimeout(() => setToasts(prev => prev.filter(t => t.id !== id)), 5000)
-  }
-
-  const filteredQuotations = quotations.filter(quote => {
-    const matchesSearch = quote.job_request.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      quote.provider.business_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      quote.description.toLowerCase().includes(searchQuery.toLowerCase())
-    const matchesStatus = !statusFilter || quote.status === statusFilter
-    return matchesSearch && matchesStatus
-  })
-
-  const sortedQuotations = [...filteredQuotations].sort((a, b) => {
-    switch (sortBy) {
-      case 'oldest':
-        return new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
-      case 'amount_low':
-        return a.amount - b.amount
-      case 'amount_high':
-        return b.amount - a.amount
-      case 'status':
-        return a.status.localeCompare(b.status)
-      default:
-        return new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-    }
-  })
-
-  const itemsPerPage = 10
-  const totalPages = Math.ceil(sortedQuotations.length / itemsPerPage)
-  const paginatedQuotations = sortedQuotations.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage)
-
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'pending': return <Badge variant="warning" size="sm">Pending</Badge>
-      case 'accepted': return <Badge variant="success" size="sm">Accepted</Badge>
-      case 'rejected': return <Badge variant="error" size="sm">Rejected</Badge>
-      case 'withdrawn': return <Badge variant="secondary" size="sm">Withdrawn</Badge>
-      case 'expired': return <Badge variant="error" size="sm">Expired</Badge>
-      default: return <Badge variant="outline" size="sm">{status}</Badge>
-    }
-  }
-
-  const isExpired = (validUntil: string | null) => {
-    if (!validUntil) return false
-    return new Date(validUntil) < new Date()
-  }
-
-  const handleAccept = async (quote: Quotation) => {
-    try {
-      setQuotations(prev => prev.map(q =>
-        q.id === quote.id ? { ...q, status: 'accepted' } : q
-      ))
-      // Also reject other pending quotes for same job request
-      setQuotations(prev => prev.map(q =>
-        q.job_request_id === quote.job_request_id && q.id !== quote.id && q.status === 'pending'
-          ? { ...q, status: 'rejected' }
-          : q
-      ))
-      addToast('Quotation accepted! Other quotes for this job have been declined.', 'success')
-    } catch (error) {
-      addToast('Failed to accept quotation', 'error')
-    }
-  }
-
-  const handleReject = async (quote: Quotation) => {
-    try {
-      setQuotations(prev => prev.map(q =>
-        q.id === quote.id ? { ...q, status: 'rejected' } : q
-      ))
-      addToast('Quotation rejected', 'success')
-    } catch (error) {
-      addToast('Failed to reject quotation', 'error')
-    }
   }
 
   return (

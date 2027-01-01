@@ -159,13 +159,13 @@ export default function ProviderDashboard({ userId }: ProviderDashboardProps) {
     )
   }
 
-  const statCards = stats ? [
-    { label: 'Total Listings', value: stats.total_listings.toLocaleString(), icon: <Briefcase className="w-6 h-6" />, change: '+2 this month', changeType: 'positive' as const },
-    { label: 'Active Enquiries', value: stats.active_enquiries.toLocaleString(), icon: <Inbox className="w-6 h-6" />, change: stats.active_enquiries > 0 ? `${stats.active_enquiries} pending` : 'No pending', changeType: 'positive' as const },
-    { label: 'Messages', value: stats.unread_messages.toLocaleString(), icon: <MessageSquare className="w-6 h-6" />, change: stats.unread_messages > 0 ? `${stats.unread_messages} unread` : 'All read', changeType: stats.unread_messages > 0 ? 'positive' as const : 'neutral' as const },
-    { label: 'Profile Views', value: stats.profile_views.toLocaleString(), icon: <Eye className="w-6 h-6" />, change: '+12% this week', changeType: 'positive' as const },
-    { label: 'Average Rating', value: stats.average_rating.toFixed(1), icon: <Star className="w-6 h-6 fill-yellow-400 text-yellow-400" />, change: '+0.1', changeType: 'positive' as const },
-    { label: 'Quotations Sent', value: stats.total_quotations.toLocaleString(), icon: <FileText className="w-6 h-6" />, change: stats.pending_quotations > 0 ? `${stats.pending_quotations} pending` : 'All responded', changeType: 'positive' as const },
+  const statCards: Array<{ label: string; value: string; icon: React.ReactNode; change: string; changeType: 'positive' | 'negative' | 'neutral' }> = stats ? [
+    { label: 'Total Listings', value: stats.total_listings.toLocaleString(), icon: <Briefcase className="w-6 h-6" />, change: '+2 this month', changeType: 'positive' },
+    { label: 'Active Enquiries', value: stats.active_enquiries.toLocaleString(), icon: <Inbox className="w-6 h-6" />, change: stats.active_enquiries > 0 ? `${stats.active_enquiries} pending` : 'No pending', changeType: 'positive' },
+    { label: 'Messages', value: stats.unread_messages.toLocaleString(), icon: <MessageSquare className="w-6 h-6" />, change: stats.unread_messages > 0 ? `${stats.unread_messages} unread` : 'All read', changeType: stats.unread_messages > 0 ? 'positive' : 'neutral' },
+    { label: 'Profile Views', value: stats.profile_views.toLocaleString(), icon: <Eye className="w-6 h-6" />, change: '+12% this week', changeType: 'positive' },
+    { label: 'Average Rating', value: stats.average_rating.toFixed(1), icon: <Star className="w-6 h-6 fill-yellow-400 text-yellow-400" />, change: '+0.1', changeType: 'positive' },
+    { label: 'Quotations Sent', value: stats.total_quotations.toLocaleString(), icon: <FileText className="w-6 h-6" />, change: stats.pending_quotations > 0 ? `${stats.pending_quotations} pending` : 'All responded', changeType: 'positive' },
   ] : []
 
   const quickActions = [
@@ -304,7 +304,7 @@ export default function ProviderDashboard({ userId }: ProviderDashboardProps) {
         </Card>
 
         {/* Tabs */}
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="mb-6">
+        <Tabs value={activeTab} onValueChange={(val) => setActiveTab(val as any)} className="mb-6">
           <Tabs.List>
             <Tabs.Trigger value="overview">Overview</Tabs.Trigger>
             <Tabs.Trigger value="enquiries">Recent Enquiries</Tabs.Trigger>

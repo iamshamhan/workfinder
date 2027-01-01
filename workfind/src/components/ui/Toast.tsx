@@ -6,16 +6,6 @@ import { cn } from '@/lib/utils'
 
 export type ToastType = 'success' | 'error' | 'warning' | 'info' | 'default'
 
-/**
- * Toast function for programmatic toast creation
- * Usage: toast({ type: 'success', title: 'Success!', message: 'Operation completed' })
- */
-export function toast(options: Omit<Toast, 'id'> & { id?: string }) {
-  // This is a placeholder - in a real app you'd use a toast context or store
-  // For now, we'll just log to console
-  console.warn('toast() called but no toast context available:', options)
-}
-
 export interface Toast {
   id: string
   type: ToastType
@@ -26,6 +16,47 @@ export interface Toast {
     label: string
     onClick: () => void
   }
+}
+
+let toastListeners: Array<(toasts: Toast[]) => void> = []
+let globalToasts: Toast[] = []
+
+function notifyToastListeners() {
+  toastListeners.forEach(listener => listener([...globalToasts]))
+}
+
+export function toast(options: (Omit<Toast, 'id'> & { id?: string }) | string) {
+  const id = (typeof options === 'object' && options.id) ? options.id : Date.now().toString() + Math.random().toString(36).substring(2, 6)
+  const newToast: Toast = typeof options === 'string'
+    ? { id, type: 'default', title: options }
+    : { id, ...options }
+  
+  globalToasts = [...globalToasts, newToast]
+  notifyToastListeners()
+  
+  const duration = (typeof options === 'object' && options.duration) ? options.duration : 5000
+  setTimeout(() => {
+    globalToasts = globalToasts.filter(t => t.id !== id)
+    notifyToastListeners()
+  }, duration)
+
+  return id
+}
+
+toast.success = (message: string, title: string = 'Success') => {
+  return toast({ type: 'success', title, message })
+}
+
+toast.error = (message: string, title: string = 'Error') => {
+  return toast({ type: 'error', title, message })
+}
+
+toast.warning = (message: string, title: string = 'Warning') => {
+  return toast({ type: 'warning', title, message })
+}
+
+toast.info = (message: string, title: string = 'Notice') => {
+  return toast({ type: 'info', title, message })
 }
 
 export interface ToastProps extends Toast {
@@ -122,23 +153,46 @@ export function ToastItem({ id, type, title, message, duration = 5000, action, o
   )
 }
 
-interface ToastContainerProps {
-  toasts: Toast[]
-  onClose: (id: string) => void
+export interface ToastContainerProps {
+  toasts?: Toast[]
+  onClose?: (id: string) => void
 }
 
-export function ToastContainer({ toasts, onClose }: ToastContainerProps) {
-  if (toasts.length === 0) return null
+export function ToastContainer({ toasts: propToasts, onClose: propOnClose }: ToastContainerProps = {}) {
+  const [internalToasts, setInternalToasts] = useState<Toast[]>(globalToasts)
+
+  useEffect(() => {
+    if (propToasts !== undefined) return
+    const listener = (newToasts: Toast[]) => setInternalToasts(newToasts)
+    toastListeners.push(listener)
+    return () => {
+      toastListeners = toastListeners.filter(l => l !== listener)
+    }
+  }, [propToasts])
+
+  const activeToasts = propToasts !== undefined ? propToasts : internalToasts
+  const handleClose = (id: string) => {
+    if (propOnClose) {
+      propOnClose(id)
+    } else {
+      globalToasts = globalToasts.filter(t => t.id !== id)
+      notifyToastListeners()
+    }
+  }
+
+  if (activeToasts.length === 0) return null
 
   return (
     <div
-      className="fixed bottom-4 right-4 z-[var(--z-toast)] flex flex-col gap-2 w-full max-w-sm"
+      className="fixed bottom-4 right-4 z-[var(--z-toast)] flex flex-col gap-2 w-full max-w-sm pointer-events-none"
       aria-live="polite"
       aria-label="Notifications"
       aria-atomic="false"
     >
-      {toasts.map((toast) => (
-        <ToastItem key={toast.id} {...toast} onClose={onClose} />
+      {activeToasts.map((toast) => (
+        <div key={toast.id} className="pointer-events-auto">
+          <ToastItem {...toast} onClose={handleClose} />
+        </div>
       ))}
     </div>
   )

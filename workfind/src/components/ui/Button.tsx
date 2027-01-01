@@ -5,9 +5,10 @@ import Link from 'next/link'
 import { cn } from '@/lib/utils'
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'secondary' | 'outline' | 'ghost' | 'destructive' | 'success'
-  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl'
+  variant?: 'primary' | 'secondary' | 'outline' | 'ghost' | 'destructive' | 'danger' | 'success' | 'default'
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl' | 'icon'
   isLoading?: boolean
+  loading?: boolean
   leftIcon?: React.ReactNode
   rightIcon?: React.ReactNode
   fullWidth?: boolean
@@ -21,6 +22,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       variant = 'primary',
       size = 'md',
       isLoading = false,
+      loading = false,
       leftIcon,
       rightIcon,
       fullWidth = false,
@@ -75,6 +77,18 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         focus-visible:ring-success-500
         shadow-sm hover:shadow-md
       `,
+      danger: `
+        bg-error-600 text-white
+        hover:bg-error-700 active:bg-error-800
+        focus-visible:ring-error-500
+        shadow-sm hover:shadow-md
+      `,
+      default: `
+        bg-primary-600 text-white
+        hover:bg-primary-700 active:bg-primary-800
+        focus-visible:ring-primary-500
+        shadow-sm hover:shadow-md
+      `,
     }
 
     const sizeStyles = {
@@ -83,11 +97,12 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       md: 'px-4 py-2 text-base gap-2 min-h-[40px]',
       lg: 'px-6 py-3 text-lg gap-2 min-h-[48px]',
       xl: 'px-8 py-4 text-xl gap-2.5 min-h-[56px]',
+      icon: 'p-2 min-h-[36px] min-w-[36px] aspect-square',
     }
 
     const widthStyles = fullWidth ? 'w-full' : ''
     const classes = cn(baseStyles, variantStyles[variant], sizeStyles[size], widthStyles, className)
-    const content = isLoading ? (
+    const content = (isLoading || loading) ? (
       <>
         <svg
           className="animate-spin h-4 w-4"

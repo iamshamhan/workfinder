@@ -379,10 +379,9 @@ export default function CustomerEnquiriesPage({ userId }: CustomerEnquiriesPageP
               </Card>
             ))}
           </div>
-        ) : (
+        ) : paginatedEnquiries.length > 0 ? (
           <>
-            {paginatedEnquiries.length > 0 ? (
-              <div className="space-y-4">
+            <div className="space-y-4">
                 {paginatedEnquiries.map((enquiry) => (
                   <Card key={enquiry.id} variant="outlined" padding="lg">
                     <div className="flex flex-col lg:flex-row lg:items-center gap-6">
@@ -509,9 +508,7 @@ export default function CustomerEnquiriesPage({ userId }: CustomerEnquiriesPageP
               }}
             />
           )}
-        </>
-      )}
-    </div>
-  </div>
-)
+        </div>
+      </div>
+    )
 }

@@ -107,7 +107,7 @@ export async function POST(request: NextRequest) {
     // Verify job request exists and is open
     const { data: jobRequest } = await supabase
       .from('job_requests')
-      .select('id, status')
+      .select('id, title, status')
       .eq('id', job_request_id)
       .single()
 

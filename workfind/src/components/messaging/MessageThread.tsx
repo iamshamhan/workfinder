@@ -18,6 +18,7 @@ import {
   Flag,
   Trash2,
   Download,
+  X,
 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
@@ -44,6 +45,9 @@ interface MessageThreadProps {
 interface MessageWithSender extends Message {
   sender: Profile
   is_optimistic?: boolean
+  reply_to_id?: string | null
+  reply_to_sender_id?: string | null
+  reply_to_content?: string | null
 }
 
 export default function MessageThread({

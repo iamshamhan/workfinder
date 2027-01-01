@@ -18,6 +18,7 @@ import {
   Loader2,
   AlertCircle,
   CheckCircle,
+  ImageIcon,
 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
@@ -423,7 +424,7 @@ export default function ProviderProfilePage({ providerProfile }: { providerProfi
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                 {daysOfWeek.map(day => {
-                  const avail = formData.availability[day.key]
+                  const avail = (formData.availability as Record<string, any>)[day.key]
                   return (
                     <div key={day.key} className="p-4 bg-secondary-50 rounded-xl border border-secondary-200">
                       <label className="flex items-center gap-2 mb-3">
@@ -561,7 +562,7 @@ export default function ProviderProfilePage({ providerProfile }: { providerProfi
                     </div>
                   ) : (
                     <div className="flex flex-col items-center gap-3">
-                      <Image className="w-10 h-10 text-secondary-300" />
+                      <ImageIcon className="w-10 h-10 text-secondary-300" />
                       <p className="text-secondary-500">Drag & drop an image here, or click to select</p>
                       <p className="text-xs text-secondary-400">PNG, JPG up to 5MB</p>
                     </div>

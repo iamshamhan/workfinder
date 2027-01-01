@@ -18,6 +18,7 @@ import {
   Flag,
   Shield,
   MessageSquare,
+  Clock,
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
@@ -199,7 +200,7 @@ export default function ReviewsModerationPage() {
   }
 
   const getStatusActions = (review: Review) => {
-    const actions = [
+    const actions: Array<{ label: string; icon: React.ReactNode; onClick: () => void; danger?: boolean }> = [
       { label: 'View Details', icon: <Eye className="w-4 h-4" />, onClick: () => { /* view */ } },
     ]
 
@@ -480,11 +481,14 @@ export default function ReviewsModerationPage() {
             : `This action cannot be undone. The review will be permanently deleted.`
         }
         confirmText={
+          modalAction === 'delete' ? undefined :
           modalAction === 'publish' ? 'Publish' :
           modalAction === 'hide' ? 'Hide' :
           modalAction === 'flag' ? 'Flag' : 'Delete'
         }
-        onConfirm={() => selectedReview && modalAction !== 'delete' && handleReviewAction(selectedReview.id, modalAction)}
+        onConfirm={modalAction === 'delete' ? undefined : () => {
+          if (selectedReview) handleReviewAction(selectedReview.id, modalAction as any)
+        }}
         loading={actionLoading === selectedReview?.id}
         variant={
           modalAction === 'publish' ? 'primary' :

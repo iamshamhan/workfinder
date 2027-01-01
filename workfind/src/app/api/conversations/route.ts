@@ -41,7 +41,7 @@ export async function GET(request: NextRequest) {
 
     // Fetch unread counts for each conversation
     const conversationIds = conversations?.map(c => c.id) || []
-    let unreadCounts: Record<string, number> = {}
+    const unreadCounts: Record<string, number> = {}
 
     if (conversationIds.length > 0) {
       const { data: unreadData } = await supabase

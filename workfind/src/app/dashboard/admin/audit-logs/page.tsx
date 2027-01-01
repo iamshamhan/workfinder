@@ -17,6 +17,8 @@ import {
   Trash2,
   MoreVertical,
   ExternalLink,
+  Star,
+  Flag,
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
@@ -40,7 +42,7 @@ interface AuditLog {
   target_id: string
   details: Record<string, unknown>
   created_at: string
-  profiles?: { full_name: string | null; email: string }
+  profiles?: { full_name: string | null; email: string; avatar_url?: string | null }
 }
 
 interface PaginatedResponse<T> {
@@ -192,7 +194,7 @@ export default function AuditLogsPage() {
         formatDate(log.created_at),
       ])
 
-      const csv = [headers, ...rows].map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n')
+      const csv = [headers, ...rows].map(r => r.map((c: any) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n')
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
       const link = document.createElement('a')
       link.href = URL.createObjectURL(blob)
@@ -318,7 +320,7 @@ export default function AuditLogsPage() {
               </Badge>
             )}
             <Button variant="ghost" size="sm" onClick={() => setFilters({
-              admin_id: '', action: '', target_type: '', start_date: '', end_date: ''
+              admin_id: '', action: '', target_type: '', start_date: '', end_date: '', sortBy: 'created_at', sortOrder: 'desc'
             })}>
               Clear All
             </Button>

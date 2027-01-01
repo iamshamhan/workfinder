@@ -459,7 +459,7 @@ export default function ProviderAnalyticsPage({ userId }: ProviderAnalyticsPageP
                 ) },
                 { key: 'views', header: 'Views', accessor: (row) => row.views.toLocaleString() },
                 { key: 'enquiries', header: 'Enquiries', accessor: 'enquiries' },
-                { key: 'conversion', header: 'Conversion', accessor: 'conversionRate' },
+                { key: 'conversion', header: 'Conversion', accessor: 'conversion_rate' },
                 { key: 'rating', header: 'Rating', accessor: (row) => (
                   <div className="flex items-center gap-1">
                     <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />

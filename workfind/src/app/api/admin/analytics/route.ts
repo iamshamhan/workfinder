@@ -83,7 +83,7 @@ export async function GET(request: Request) {
         .order('rating', { ascending: false })
         .limit(10),
       // Daily stats would need a more complex query, using RPC or manual aggregation
-      supabase.rpc('get_daily_stats', { start_date: startDateISO, end_date: now.toISOString() }).catch(() => ({ data: null })),
+      Promise.resolve(supabase.rpc('get_daily_stats', { start_date: startDateISO, end_date: now.toISOString() })).catch(() => ({ data: null })),
     ])
 
     // Calculate totals

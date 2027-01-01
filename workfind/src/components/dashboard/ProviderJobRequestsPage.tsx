@@ -21,7 +21,7 @@ import {
   AlertTriangle,
 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
-import { Input } from '@/components/ui/Input'
+import { Input, Textarea } from '@/components/ui/Input'
 import { Select, SelectOption } from '@/components/ui/Select'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
@@ -433,9 +433,8 @@ export default function ProviderJobRequestsPage({ userId }: ProviderJobRequestsP
             min="0"
             step="1000"
           />
-          <Input
+          <Textarea
             label="Description"
-            type="textarea"
             value={quotationModal.formData.description}
             onChange={(e) => setQuotationModal(prev => ({ ...prev, formData: { ...prev.formData, description: e.target.value } }))}
             placeholder="Describe what's included in your quote, timeline, materials, etc."

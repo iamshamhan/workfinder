@@ -125,7 +125,7 @@ export function Navbar() {
               ref={desktopCategoriesRef}
               onMouseEnter={() => setIsDesktopCategoriesOpen(true)}
               onMouseLeave={() => setIsDesktopCategoriesOpen(false)}
-              onFocusWithin={() => setIsDesktopCategoriesOpen(true)}
+              onFocus={() => setIsDesktopCategoriesOpen(true)}
               onBlur={(e) => {
                 // Only close if focus is moving outside the dropdown
                 setTimeout(() => {

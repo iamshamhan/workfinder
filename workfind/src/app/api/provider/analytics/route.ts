@@ -136,8 +136,8 @@ export async function GET(request: NextRequest) {
     const interval = range === '7d' ? 'day' : range === '30d' ? 'week' : 'month'
 
     for (let i = periods - 1; i >= 0; i--) {
-      let periodStart = new Date(now)
-      let periodEnd = new Date(now)
+      const periodStart = new Date(now)
+      const periodEnd = new Date(now)
 
       if (interval === 'day') {
         periodStart.setDate(now.getDate() - i)
@@ -208,8 +208,9 @@ export async function GET(request: NextRequest) {
       .gte('created_at', startDate.toISOString())
 
     const districtCounts = new Map<string, number>()
-    enquiryLocations?.forEach(e => {
-      const district = e.customer?.district || 'Unknown'
+    enquiryLocations?.forEach((e: any) => {
+      const customerObj = Array.isArray(e.customer) ? e.customer[0] : e.customer
+      const district = customerObj?.district || 'Unknown'
       districtCounts.set(district, (districtCounts.get(district) || 0) + 1)
     })
 

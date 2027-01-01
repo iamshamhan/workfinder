@@ -159,7 +159,7 @@ export default function ProviderProfileCompletion({ userId, className }: Profile
                 <Button
                   variant="primary"
                   size="sm"
-                  onClick={() => window.location.href = item.actionUrl}
+                  onClick={() => { if (item.actionUrl) window.location.href = item.actionUrl }}
                 >
                   {item.actionLabel || 'Complete'}
                 </Button>

@@ -198,7 +198,7 @@ export default function ProvidersManagementPage() {
   }
 
   const getProviderActions = (provider: Provider) => {
-    const actions = [
+    const actions: Array<{ label: string; icon: React.ReactNode; onClick: () => void; danger?: boolean }> = [
       { label: 'View Details', icon: <Eye className="w-4 h-4" />, onClick: () => { /* navigate */ } },
       { label: 'Edit', icon: <Edit className="w-4 h-4" />, onClick: () => { /* navigate */ } },
     ]
@@ -451,7 +451,9 @@ export default function ProvidersManagementPage() {
             : `Please provide a reason for rejecting ${selectedProvider?.business_name}.`
         }
         confirmText={verificationAction === 'verify' ? 'Verify' : 'Reject'}
-        onConfirm={() => selectedProvider && handleVerificationAction(selectedProvider.id, verificationAction)}
+        onConfirm={() => {
+          if (selectedProvider) handleVerificationAction(selectedProvider.id, verificationAction)
+        }}
         loading={actionLoading === selectedProvider?.id}
         variant={verificationAction === 'verify' ? 'primary' : 'danger'}
       >

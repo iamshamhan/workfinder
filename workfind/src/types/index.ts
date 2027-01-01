@@ -6,7 +6,12 @@ export interface Profile {
   id: string
   user_id: string
   full_name: string | null
+  business_name?: string | null
+  business_logo_url?: string | null
   avatar_url: string | null
+  district?: string | null
+  city?: string | null
+  verification_status?: VerificationStatus | null
   role: UserRole
   status: UserStatus
   phone: string | null
@@ -248,6 +253,9 @@ export interface Conversation {
   listing_id: string | null
   job_request_id: string | null
   last_message_at: string
+  is_pinned?: boolean
+  is_archived?: boolean
+  is_muted?: boolean
   created_at: string
   updated_at: string
 }

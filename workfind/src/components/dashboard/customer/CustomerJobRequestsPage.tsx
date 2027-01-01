@@ -209,7 +209,7 @@ export default function CustomerJobRequestsPage({ userId }: CustomerJobRequestsP
     const matchesStatus = !statusFilter || job.status === statusFilter
     const matchesUrgency = !urgencyFilter || job.urgency === urgencyFilter
     return matchesSearch && matchesStatus && matchesUrgency
-  }))
+  })
 
   const sortedJobs = [...filteredJobs].sort((a, b) => {
     switch (sortBy) {
@@ -393,87 +393,6 @@ export default function CustomerJobRequestsPage({ userId }: CustomerJobRequestsP
         )}
       </div>
     )
-  }
-
-  const addToast = (message: string, type: 'success' | 'error' | 'info' = 'info') => {
-    const id = Date.now().toString()
-    setToasts(prev => [...prev, { id, title: type === 'error' ? 'Error' : type === 'success' ? 'Success' : 'Notice', message, type }])
-    setTimeout(() => setToasts(prev => prev.filter(t => t.id !== id)), 5000)
-  }
-
-  const filteredJobs = jobRequests.filter(job => {
-    const matchesSearch = job.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      job.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      job.required_service.toLowerCase().includes(searchQuery.toLowerCase())
-    const matchesStatus = !statusFilter || job.status === statusFilter
-    const matchesUrgency = !urgencyFilter || job.urgency === urgencyFilter
-    return matchesSearch && matchesStatus && matchesUrgency
-  })
-
-  const sortedJobs = [...filteredJobs].sort((a, b) => {
-    switch (sortBy) {
-      case 'oldest':
-        return new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
-      case 'status':
-        return a.status.localeCompare(b.status)
-      case 'urgency':
-        const urgencyOrder = { urgent: 0, high: 1, normal: 2, low: 3 }
-        return (urgencyOrder[a.urgency as keyof typeof urgencyOrder] || 2) - (urgencyOrder[b.urgency as keyof typeof urgencyOrder] || 2)
-      default:
-        return new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-    }
-  })
-
-  const itemsPerPage = 10
-  const totalPages = Math.ceil(sortedJobs.length / itemsPerPage)
-  const paginatedJobs = sortedJobs.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage)
-
-  const handleDelete = (jobId: string) => {
-    setDeleteConfirm({ open: true, jobId })
-  }
-
-  const confirmDelete = async () => {
-    if (!deleteConfirm.jobId) return
-    try {
-      setJobRequests(prev => prev.filter(j => j.id !== deleteConfirm.jobId))
-      addToast('Job request deleted', 'success')
-    } catch (error) {
-      addToast('Failed to delete job request', 'error')
-    } finally {
-      setDeleteConfirm({ open: false, jobId: null })
-    }
-  }
-
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'open': return <Badge variant="primary" size="sm">Open</Badge>
-      case 'receiving_offers': return <Badge variant="warning" size="sm">Receiving Offers</Badge>
-      case 'in_progress': return <Badge variant="secondary" size="sm">In Progress</Badge>
-      case 'completed': return <Badge variant="success" size="sm">Completed</Badge>
-      case 'cancelled': return <Badge variant="error" size="sm">Cancelled</Badge>
-      default: return <Badge variant="outline" size="sm">{status}</Badge>
-    }
-  }
-
-  const getUrgencyBadge = (urgency: string) => {
-    switch (urgency) {
-      case 'urgent': return <Badge variant="error" size="sm">Urgent</Badge>
-      case 'high': return <Badge variant="warning" size="sm">High</Badge>
-      case 'normal': return <Badge variant="secondary" size="sm">Normal</Badge>
-      case 'low': return <Badge variant="outline" size="sm">Low</Badge>
-      default: return <Badge variant="outline" size="sm">{urgency}</Badge>
-    }
-  }
-
-  const formatBudget = (job: JobRequest) => {
-    if (job.budget_min && job.budget_max) {
-      return `${formatCurrency(job.budget_min, job.budget_currency)} - ${formatCurrency(job.budget_max, job.budget_currency)}`
-    } else if (job.budget_min) {
-      return `${formatCurrency(job.budget_min, job.budget_currency)}+`
-    } else if (job.budget_max) {
-      return `Up to ${formatCurrency(job.budget_max, job.budget_currency)}`
-    }
-    return 'Negotiable'
   }
 
   return (

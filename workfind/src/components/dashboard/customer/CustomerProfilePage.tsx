@@ -38,7 +38,7 @@ export default function CustomerProfilePage({ userId }: CustomerProfilePageProps
   const router = useRouter()
   const [isLoading, setIsLoading] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
-  const [toasts, setToasts] = useState<Array<{id: string, message: string, type: 'success' | 'error' | 'info'}>>([])
+  const [toasts, setToasts] = useState<Toast[]>([])
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null)
 
   const [formData, setFormData] = useState({
@@ -275,7 +275,7 @@ export default function CustomerProfilePage({ userId }: CustomerProfilePageProps
                 value={formData.whatsapp}
                 onChange={(e) => handleChange('whatsapp', e.target.value)}
                 placeholder="+94 77 123 4567"
-                description="Used for quick contact with providers"
+                hint="Used for quick contact with providers"
               />
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

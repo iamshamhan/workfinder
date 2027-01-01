@@ -21,6 +21,7 @@ import {
   MessageSquare,
   Star,
   FileText,
+  Clock,
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
@@ -239,7 +240,7 @@ export default function ReportsManagementPage() {
   }
 
   const getStatusActions = (report: Report) => {
-    const actions = [
+    const actions: Array<{ label: string; icon: React.ReactNode; onClick: () => void; danger?: boolean }> = [
       { label: 'View Details', icon: <Eye className="w-4 h-4" />, onClick: () => { /* view */ } },
     ]
 
@@ -509,11 +510,14 @@ export default function ReportsManagementPage() {
             : `This action cannot be undone. The report will be permanently deleted.`
         }
         confirmText={
+          modalAction === 'delete' ? undefined :
           modalAction === 'review' ? 'Start Review' :
           modalAction === 'resolve' ? 'Resolve' :
           modalAction === 'dismiss' ? 'Dismiss' : 'Delete'
         }
-        onConfirm={() => selectedReport && modalAction !== 'delete' && handleReportAction(selectedReport.id, modalAction)}
+        onConfirm={modalAction === 'delete' ? undefined : () => {
+          if (selectedReport) handleReportAction(selectedReport.id, modalAction as any)
+        }}
         loading={actionLoading === selectedReport?.id}
         variant={
           modalAction === 'review' ? 'primary' :

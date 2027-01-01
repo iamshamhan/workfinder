@@ -472,7 +472,7 @@ export default async function ServicePage({ params }: ServicePageProps) {
                     </p>
                     {provider?.serviceDeliveryTypes && (
                       <div className="flex flex-wrap gap-2">
-                        {provider.serviceDeliveryTypes.map((type) => (
+                        {provider.serviceDeliveryTypes.map((type: string) => (
                           <Badge key={type} variant="outline" size="sm">
                             {type.replace('_', ' ')}
                           </Badge>
