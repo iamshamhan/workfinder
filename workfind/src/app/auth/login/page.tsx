@@ -3,10 +3,11 @@
 import { Suspense, useState, type FormEvent } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
-import { AuthShell, FormError, PasswordInput, safeRedirect } from '@/components/auth/AuthShell'
+import { AuthShell, FormError, PasswordInput } from '@/components/auth/AuthShell'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { useAuth } from '@/lib/auth/context'
+import { safeRedirect } from '@/lib/auth/redirect'
 
 function LoginForm() {
   const router = useRouter()
@@ -14,7 +15,11 @@ function LoginForm() {
   const redirect = safeRedirect(searchParams.get('redirect'))
   const { signIn } = useAuth()
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState(
+    searchParams.get('error') === 'link'
+      ? 'That link has expired or was already used. Try logging in, or ask for a new link.'
+      : ''
+  )
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()

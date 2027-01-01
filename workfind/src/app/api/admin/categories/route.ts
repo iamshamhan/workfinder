@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { pick } from '@/lib/pick'
 import { NextResponse } from 'next/server'
 
 export async function GET(request: Request) {
@@ -126,10 +127,14 @@ export async function PATCH(request: Request) {
     }
 
     const body = await request.json()
-    const { id, ...updates } = body
+    const { id } = body
+    const updates = pick(body, ['name', 'slug', 'description', 'icon', 'image_url', 'parent_id', 'display_order', 'is_active'])
 
     if (!id) {
       return NextResponse.json({ error: 'Category ID required' }, { status: 400 })
+    }
+    if (Object.keys(updates).length === 0) {
+      return NextResponse.json({ error: 'Nothing to update' }, { status: 400 })
     }
 
     const { data, error } = await supabase

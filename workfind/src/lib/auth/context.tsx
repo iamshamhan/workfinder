@@ -11,7 +11,7 @@ interface AuthContextType {
   session: Session | null
   loading: boolean
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>
-  signUp: (email: string, password: string, fullName: string, role: UserRole) => Promise<{ error: Error | null }>
+  signUp: (email: string, password: string, fullName: string, role: UserRole) => Promise<{ error: Error | null; needsConfirmation: boolean }>
   signOut: () => Promise<void>
   resetPassword: (email: string) => Promise<{ error: Error | null }>
   updatePassword: (password: string) => Promise<{ error: Error | null }>
@@ -34,7 +34,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(session)
       setUser(session?.user ?? null)
       if (session?.user) {
-        fetchProfile(session.user.id)
+        fetchProfile()
       }
       setLoading(false)
     }).catch(() => {
@@ -47,7 +47,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(session?.user ?? null)
 
       if (session?.user) {
-        await fetchProfile(session.user.id)
+        await fetchProfile()
       } else {
         setProfile(null)
       }
@@ -57,9 +57,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => subscription.unsubscribe()
   }, [])
 
-  const fetchProfile = async (userId: string) => {
+  const fetchProfile = async () => {
     try {
-      const response = await fetch(`/api/auth/profile?userId=${userId}`)
+      const response = await fetch('/api/auth/profile')
       if (response.ok) {
         const data = await response.json()
         setProfile(data.profile)
@@ -84,10 +84,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const data = await response.json()
 
     if (!response.ok) {
-      return { error: new Error(data.error || 'Registration failed') }
+      return { error: new Error(data.error || 'Registration failed'), needsConfirmation: false }
     }
 
-    return { error: null }
+    return { error: null, needsConfirmation: data.needsConfirmation }
   }
 
   const signOut = async () => {
@@ -120,7 +120,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refreshProfile = async () => {
     if (user) {
-      await fetchProfile(user.id)
+      await fetchProfile()
     }
   }
 

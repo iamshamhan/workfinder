@@ -1,131 +1,62 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { safeRedirect } from '@/lib/auth/redirect'
 import { getSupabaseUrl, getSupabaseAnonKey } from './client'
 
+const isUnder = (pathname: string, root: string) => pathname === root || pathname.startsWith(root + '/')
+
+/** Refreshes the session cookie and keeps people out of dashboards that aren't theirs. */
 export async function updateSession(request: NextRequest) {
-  let supabaseResponse = NextResponse.next({
-    request,
+  let response = NextResponse.next({ request })
+
+  const supabase = createServerClient(getSupabaseUrl(), getSupabaseAnonKey(), {
+    cookies: {
+      getAll: () => request.cookies.getAll(),
+      setAll(cookiesToSet) {
+        cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value))
+        response = NextResponse.next({ request })
+        cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options))
+      },
+    },
   })
 
-  const supabase = createServerClient(
-    getSupabaseUrl(),
-    getSupabaseAnonKey(),
-    {
-      cookies: {
-        getAll() {
-          return request.cookies.getAll()
-        },
-        setAll(cookiesToSet) {
-          cookiesToSet.forEach(({ name, value, options }) =>
-            request.cookies.set(name, value)
-          )
-          supabaseResponse = NextResponse.next({
-            request,
-          })
-          cookiesToSet.forEach(({ name, value, options }) =>
-            supabaseResponse.cookies.set(name, value, options)
-          )
-        },
-      },
-    }
-  )
-
-  // Refresh session if expired - required for Server Components
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  const pathname = request.nextUrl.pathname
-
-  // Public paths that don't require authentication
-  const publicPaths = [
-    '/',
-    '/browse',
-    '/categories',
-    '/search',
-    '/providers',
-    '/services',
-    '/about',
-    '/contact',
-    '/help',
-    '/faq',
-    '/terms',
-    '/privacy',
-    '/login',
-    '/register',
-    '/forgot-password',
-    '/how-it-works',
-    '/locations',
-    '/become-provider',
-    '/success-stories',
-    '/pricing',
-    '/resources',
-    '/safety',
-    '/report',
-    '/support',
-    '/careers',
-    '/press',
-    '/blog',
-    '/guidelines',
-    '/cookies',
-    '/accessibility',
-    '/sitemap',
-    '/auth/callback',
-    '/auth/forgot-password',
-    '/auth/update-password',
-  ]
-
-  // Check if path is public
-  const isPublicPath = publicPaths.some((path) =>
-    pathname === path || pathname.startsWith(path + '/')
-  )
-
-  // Auth routes
-  const isAuthRoute = pathname.startsWith('/login') ||
-    pathname.startsWith('/register') ||
-    pathname.startsWith('/forgot-password') ||
-    pathname.startsWith('/auth/callback') ||
-    pathname.startsWith('/auth/update-password')
-
-  // Protected routes
-  const isCustomerDashboard = pathname.startsWith('/dashboard/customer')
-  const isProviderDashboard = pathname.startsWith('/dashboard/provider')
-  const isAdminDashboard = pathname.startsWith('/dashboard/admin')
-
-  // Redirect unauthenticated users from protected routes
-  if (!user && (isCustomerDashboard || isProviderDashboard || isAdminDashboard)) {
-    const redirectUrl = new URL('/login', request.url)
-    redirectUrl.searchParams.set('redirect', pathname)
-    return NextResponse.redirect(redirectUrl)
+  // A redirect is a new response, so refreshed cookies have to be copied over.
+  const redirectTo = (url: URL) => {
+    const redirect = NextResponse.redirect(url)
+    response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie))
+    return redirect
   }
 
-  // Redirect authenticated users from auth routes (except callback)
-  if (user && isAuthRoute && !pathname.startsWith('/auth/callback')) {
-    const redirect = request.nextUrl.searchParams.get('redirect') || '/'
-    return NextResponse.redirect(new URL(redirect, request.url))
+  const { data: { user } } = await supabase.auth.getUser()
+  const { pathname, search, searchParams } = request.nextUrl
+  const isAdminApi = isUnder(pathname, '/api/admin')
+  const isAdminPage = isUnder(pathname, '/dashboard/admin')
+  const isProviderPage = isUnder(pathname, '/dashboard/provider')
+
+  if (!user) {
+    if (isAdminApi) return NextResponse.json({ error: 'Log in first.' }, { status: 401 })
+    if (isUnder(pathname, '/dashboard')) {
+      const url = new URL('/auth/login', request.url)
+      url.searchParams.set('redirect', pathname + search)
+      return redirectTo(url)
+    }
+    return response
   }
 
-  // Role-based access control for dashboards
-  if (user) {
-    // Get user profile to check role
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('role')
-      .eq('user_id', user.id)
-      .single()
-
-    const userRole = profile?.role || 'customer'
-
-    // Prevent customers from accessing provider dashboard
-    if (isProviderDashboard && userRole === 'customer') {
-      return NextResponse.redirect(new URL('/dashboard/customer', request.url))
-    }
-
-    // Prevent non-admins from accessing admin dashboard
-    if (isAdminDashboard && userRole !== 'admin') {
-      return NextResponse.redirect(new URL('/dashboard/customer', request.url))
-    }
+  if (pathname === '/auth/login' || pathname === '/auth/register') {
+    return redirectTo(new URL(safeRedirect(searchParams.get('redirect')) ?? '/', request.url))
   }
 
-  return supabaseResponse
+  if (isAdminApi || isAdminPage || isProviderPage) {
+    const { data: profile } = await supabase.from('profiles').select('role').eq('user_id', user.id).maybeSingle()
+    const role = profile?.role ?? 'customer'
+    if ((isAdminApi || isAdminPage) && role !== 'admin') {
+      return isAdminApi
+        ? NextResponse.json({ error: 'Only administrators can do this.' }, { status: 403 })
+        : redirectTo(new URL('/dashboard/customer', request.url))
+    }
+    if (isProviderPage && role === 'customer') return redirectTo(new URL('/dashboard/customer', request.url))
+  }
+
+  return response
 }

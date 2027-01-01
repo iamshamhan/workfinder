@@ -3,10 +3,11 @@
 import { Suspense, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
-import { AuthShell, FormError, PasswordInput, safeRedirect } from '@/components/auth/AuthShell'
+import { AuthShell, FormError, PasswordInput } from '@/components/auth/AuthShell'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { useAuth } from '@/lib/auth/context'
+import { safeRedirect } from '@/lib/auth/redirect'
 
 const roles = [
   { value: 'customer', title: 'I need work done', text: 'Post jobs, compare quotes and save providers.' },
@@ -43,8 +44,8 @@ function RegisterForm() {
 
     setLoading(true)
     const email = data.email.trim()
-    const { error } = await signUp(email, data.password, data.fullName.trim(), data.role as 'customer' | 'provider')
-      .catch((err: Error) => ({ error: err }))
+    const { error, needsConfirmation } = await signUp(email, data.password, data.fullName.trim(), data.role as 'customer' | 'provider')
+      .catch((err: Error) => ({ error: err, needsConfirmation: true }))
     setLoading(false)
     if (error) {
       setErrors({
@@ -54,7 +55,9 @@ function RegisterForm() {
       })
       return
     }
-    setSentTo(email)
+    if (needsConfirmation) setSentTo(email)
+    // The server set the session, so a full load is needed to pick it up.
+    else window.location.assign(redirect ?? '/')
   }
 
   if (sentTo) {

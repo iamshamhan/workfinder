@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { pick } from '@/lib/pick'
 import { NextResponse } from 'next/server'
 
 export async function GET(request: Request) {
@@ -86,10 +87,14 @@ export async function PATCH(request: Request) {
     }
 
     const body = await request.json()
-    const { listingId, ...updates } = body
+    const { listingId } = body
+    const updates = pick(body, ['status', 'rejection_reason'])
 
     if (!listingId) {
       return NextResponse.json({ error: 'Listing ID required' }, { status: 400 })
+    }
+    if (Object.keys(updates).length === 0) {
+      return NextResponse.json({ error: 'Nothing to update' }, { status: 400 })
     }
 
     // If publishing, set published_at
